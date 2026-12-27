@@ -21,6 +21,7 @@
 
   --sx-font-display: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
   --sx-font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --sx-font-manifesto: 'Unbounded', 'Bricolage Grotesque', system-ui, sans-serif;
   --sx-font-syne: 'Syne', 'Bricolage Grotesque', system-ui, sans-serif;
   --sx-font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
   --sx-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
@@ -99,6 +100,10 @@
   font-family: var(--sx-font-syne);
 }
 
+.font-manifesto {
+  font-family: var(--sx-font-manifesto);
+}
+
 .sx-text-balance {
   text-wrap: balance;
 }
@@ -106,7 +111,7 @@
 /* Hero typographic outline wordmark & animated hairline */
 .sx-hero-outline {
   color: transparent;
-  -webkit-text-stroke: 1.5px var(--sx-fg);
+  -webkit-text-stroke: clamp(1.2px, 0.14vw, 1.8px) var(--sx-fg);
   paint-order: stroke fill;
   transition: color 360ms var(--sx-ease-out), -webkit-text-stroke-color 360ms var(--sx-ease-out);
 }
@@ -727,6 +732,124 @@
   animation: sx-tile-resolve 780ms var(--sx-ease-out) both;
 }
 
+/* ============================================================================
+ * SCEPTIX APERTURE Navigation Experience (Design 05 + optional Horizon line)
+ * ============================================================================ */
+
+/* Dual-layer vertical slide typography mask on desktop nav items */
+.sx-ap-label {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  overflow: hidden;
+  line-height: 1.25;
+  height: 1.25em;
+}
+.sx-ap-label > span {
+  display: block;
+  transition:
+    transform 260ms var(--sx-ease-snap),
+    color 220ms var(--sx-ease-out),
+    font-weight 220ms var(--sx-ease-out);
+  will-change: transform;
+}
+.sx-ap-label > span:last-child {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  width: 100%;
+  color: var(--sx-foss);
+  font-weight: 600;
+}
+.sx-ap-link:hover .sx-ap-label > span,
+.sx-ap-link:focus-visible .sx-ap-label > span {
+  transform: translate3d(0, -100%, 0);
+}
+
+/* Cinematic unfolding entrance (runs strictly once after splash/manifesto ends) */
+@keyframes sx-ap-logo-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) scale(1.75);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes sx-ap-unfold-left {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 0 0 100%);
+    transform: translate3d(34px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes sx-ap-unfold-right {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+    transform: translate3d(-34px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes sx-ap-util-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.sx-ap-enter .sx-ap-enter-logo {
+  animation: sx-ap-logo-in 680ms var(--sx-ease-out) both;
+}
+.sx-ap-enter .sx-ap-enter-left-inner {
+  animation: sx-ap-unfold-left 600ms var(--sx-ease-out) 240ms both;
+}
+.sx-ap-enter .sx-ap-enter-left-outer {
+  animation: sx-ap-unfold-left 600ms var(--sx-ease-out) 330ms both;
+}
+.sx-ap-enter .sx-ap-enter-right-inner {
+  animation: sx-ap-unfold-right 600ms var(--sx-ease-out) 240ms both;
+}
+.sx-ap-enter .sx-ap-enter-right-outer {
+  animation: sx-ap-unfold-right 600ms var(--sx-ease-out) 330ms both;
+}
+.sx-ap-enter .sx-ap-enter-util {
+  animation: sx-ap-util-in 520ms var(--sx-ease-out) 480ms both;
+}
+
+/* Mobile Aperture two-line icon morphing cleanly to close (X) */
+.sx-ap-burger-line {
+  position: absolute;
+  left: 0;
+  width: 22px;
+  height: 1.5px;
+  background-color: currentColor;
+  transform-origin: center;
+  transition:
+    transform 340ms var(--sx-ease-snap),
+    opacity 220ms var(--sx-ease-out),
+    background-color 220ms var(--sx-ease-out);
+}
+
+/* Offset anchor targets so section jumps aren't hidden beneath the floating header */
+section[id] {
+  scroll-margin-top: 84px;
+}
+
 /* Reduced motion compliance */
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -756,7 +879,13 @@
   .sx-spine-glow,
   .sx-line-to-timeline,
   .sx-tile-resolve,
-  .sx-hero-rule {
+  .sx-hero-rule,
+  .sx-ap-enter .sx-ap-enter-logo,
+  .sx-ap-enter .sx-ap-enter-left-inner,
+  .sx-ap-enter .sx-ap-enter-left-outer,
+  .sx-ap-enter .sx-ap-enter-right-inner,
+  .sx-ap-enter .sx-ap-enter-right-outer,
+  .sx-ap-enter .sx-ap-enter-util {
     animation: none !important;
     transition: none !important;
     opacity: 1 !important;
@@ -768,7 +897,9 @@
   .sx-roll-char > span,
   .sx-morph-base,
   .sx-morph-alt,
-  .sx-accordion {
+  .sx-accordion,
+  .sx-ap-label > span,
+  .sx-ap-burger-line {
     transition-duration: 0.01ms !important;
   }
   .group:hover .sx-poster-sheen::after {

@@ -83,27 +83,30 @@ export const OpeningSequence: React.FC<OpeningSequenceProps> = ({
   useEffect(() => {
     if (stage !== 'splash') return;
     const startTime = performance.now();
-
-    const t1 = window.setTimeout(() => setBeat(1), 2100);
-    const t2 = window.setTimeout(() => setBeat(2), 4500);
-    const t3 = window.setTimeout(() => setBeat(3), 7100);
-    const t4 = window.setTimeout(() => onStageChange('manifesto'), SPLASH_DURATION_MS);
+    let activeBeat: 0 | 1 | 2 | 3 = 0;
 
     let pRaf = 0;
     const tickProgress = (now: number) => {
-      const pct = clamp(((now - startTime) / SPLASH_DURATION_MS) * 100, 0, 100);
+      const elapsed = now - startTime;
+      const pct = clamp((elapsed / SPLASH_DURATION_MS) * 100, 0, 100);
       setProgressPct(pct);
-      if (pct < 100) {
-        pRaf = requestAnimationFrame(tickProgress);
+
+      const nextBeat: 0 | 1 | 2 | 3 =
+        elapsed >= 7100 ? 3 : elapsed >= 4300 ? 2 : elapsed >= 1900 ? 1 : 0;
+      if (nextBeat !== activeBeat) {
+        activeBeat = nextBeat;
+        setBeat(nextBeat);
       }
+
+      if (elapsed >= SPLASH_DURATION_MS) {
+        onStageChange('manifesto');
+        return;
+      }
+      pRaf = requestAnimationFrame(tickProgress);
     };
     pRaf = requestAnimationFrame(tickProgress);
 
     return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-      window.clearTimeout(t3);
-      window.clearTimeout(t4);
       cancelAnimationFrame(pRaf);
     };
   }, [stage, onStageChange]);
@@ -323,15 +326,15 @@ export const OpeningSequence: React.FC<OpeningSequenceProps> = ({
 
   const isTransitioning = stage === 'transitioning';
 
-  // Decoupled logo rotation/scale (runs strictly around its own center so it never collides with text)
+  // Decoupled logo rotation/scale around its own center (settles upright at 360deg on Beat 2, floats upward on Beat 3)
   const logoSpinScale =
     beat === 0
-      ? 'scale(1) rotate(0deg)'
+      ? 'translate3d(0, 0, 0) scale(1) rotate(0deg)'
       : beat === 1
-        ? 'scale(0.96) rotate(120deg)'
+        ? 'translate3d(0, 0, 0) scale(0.96) rotate(180deg)'
         : beat === 2
-          ? 'scale(1) rotate(240deg)'
-          : 'scale(2.8) rotate(360deg)';
+          ? 'translate3d(0, 0, 0) scale(1) rotate(360deg)'
+          : 'translate3d(0, -28px, 0) scale(1.08) rotate(360deg)';
 
   return (
     <div
@@ -380,22 +383,25 @@ export const OpeningSequence: React.FC<OpeningSequenceProps> = ({
             aria-hidden="true"
             className="pointer-events-none fixed inset-0 flex items-center justify-center"
             style={{
-              opacity: beat === 3 ? 0 : beat >= 1 ? 0.16 : 0.08,
-              transition: 'opacity 1400ms ease',
+              opacity: beat === 3 ? 0 : beat === 2 ? 0.05 : beat === 1 ? 0.14 : 0.08,
+              transition: 'opacity 900ms ease',
             }}
           >
             <div className="w-full h-[1px] bg-[var(--sx-fg)]" />
             <div className="absolute h-full w-[1px] bg-[var(--sx-fg)]" />
           </div>
 
-          {/* Outer opposing ASCII orbital ring */}
+          {/* Outer opposing ASCII orbital ring (clears swiftly before wordmark unfolds) */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute w-[290px] h-[290px] sm:w-[390px] sm:h-[390px] rounded-full sx-orbit-cw"
             style={{
               opacity: beat === 1 ? 0.85 : beat === 0 ? 0.45 : 0,
-              transform: beat >= 2 ? 'scale(1.45)' : 'scale(1)',
-              transition: 'opacity 1300ms cubic-bezier(0.22, 1, 0.36, 1), transform 1400ms cubic-bezier(0.22, 1, 0.36, 1)',
+              transform: beat >= 2 ? 'scale(1.58)' : 'scale(1)',
+              transition:
+                beat >= 2
+                  ? 'opacity 360ms cubic-bezier(0.22, 1, 0.36, 1), transform 520ms cubic-bezier(0.22, 1, 0.36, 1)'
+                  : 'opacity 1100ms cubic-bezier(0.22, 1, 0.36, 1), transform 1100ms cubic-bezier(0.22, 1, 0.36, 1)',
             }}
           >
             {ASCII_RING_OUTER.split('').map((glyph, i, arr) => {
@@ -416,13 +422,17 @@ export const OpeningSequence: React.FC<OpeningSequenceProps> = ({
             })}
           </div>
 
-          {/* Inner counter-rotating ring */}
+          {/* Inner counter-rotating ring (clears swiftly before wordmark unfolds) */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute w-[210px] h-[210px] sm:w-[270px] sm:h-[270px] rounded-full sx-orbit-ccw"
             style={{
               opacity: beat === 1 ? 0.55 : beat === 0 ? 0.25 : 0,
-              transition: 'opacity 1100ms ease',
+              transform: beat >= 2 ? 'scale(1.42)' : 'scale(1)',
+              transition:
+                beat >= 2
+                  ? 'opacity 300ms cubic-bezier(0.22, 1, 0.36, 1), transform 460ms cubic-bezier(0.22, 1, 0.36, 1)'
+                  : 'opacity 950ms ease, transform 950ms ease',
             }}
           >
             {ASCII_RING_INNER.split('').map((glyph, i, arr) => {
@@ -443,23 +453,26 @@ export const OpeningSequence: React.FC<OpeningSequenceProps> = ({
 
           {/* Centered Flow Stack: logo ALWAYS stays cleanly centered above "THE" on every viewport */}
           <div className="relative z-10 flex flex-col items-center justify-center">
-            {/* Official SCEPTIX Logo morphing size in normal flow; inner child rotates strictly on its own center */}
+            {/* Official SCEPTIX Logo morphing size in normal flow; stays compact on Beat 2 & 3 with generous clearance */}
             <div
               style={{
-                opacity: beat === 3 ? 0.14 : 1,
+                opacity: beat === 3 ? 0 : 1,
                 transition:
-                  'width 1150ms cubic-bezier(0.22, 1, 0.36, 1), height 1150ms cubic-bezier(0.22, 1, 0.36, 1), margin 1150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 1100ms cubic-bezier(0.22, 1, 0.36, 1)',
+                  'width 860ms cubic-bezier(0.22, 1, 0.36, 1), height 860ms cubic-bezier(0.22, 1, 0.36, 1), margin 860ms cubic-bezier(0.22, 1, 0.36, 1), opacity 820ms cubic-bezier(0.22, 1, 0.36, 1)',
               }}
               className={`shrink-0 ${
-                beat === 2
-                  ? 'w-[68px] h-[68px] sm:w-[88px] sm:h-[88px] mb-5 sm:mb-7'
-                  : 'w-[144px] h-[144px] sm:w-[196px] sm:h-[196px] mb-0'
+                beat >= 2
+                  ? 'w-[72px] h-[72px] sm:w-[92px] sm:h-[92px] mb-8 sm:mb-10'
+                  : 'w-[144px] h-[144px] sm:w-[192px] sm:h-[192px] mb-0'
               }`}
             >
               <div
                 style={{
                   transform: logoSpinScale,
-                  transition: 'transform 1650ms cubic-bezier(0.22, 1, 0.36, 1)',
+                  transition:
+                    beat === 2
+                      ? 'transform 920ms cubic-bezier(0.22, 1, 0.36, 1)'
+                      : 'transform 1100ms cubic-bezier(0.22, 1, 0.36, 1)',
                 }}
                 className="w-full h-full will-change-transform"
               >
@@ -469,38 +482,40 @@ export const OpeningSequence: React.FC<OpeningSequenceProps> = ({
               </div>
             </div>
 
-            {/* Beat 2: "The sceptix club" opens smoothly directly BELOW the logo (zero overlap possible) */}
+            {/* Beat 2: "The sceptix club" unfolds after the emblem shrinks & clears above (zero overlap on any frame) */}
             <div
               style={{
                 gridTemplateRows: beat >= 2 ? '1fr' : '0fr',
                 opacity: beat === 2 ? 1 : 0,
-                transform: beat === 3 ? 'translate3d(0, -14px, 0) scale(1.04)' : 'translate3d(0, 0, 0) scale(1)',
+                transform: beat === 3 ? 'translate3d(0, 18px, 0) scale(0.98)' : 'translate3d(0, 0, 0) scale(1)',
                 transition:
-                  'grid-template-rows 1050ms cubic-bezier(0.22, 1, 0.36, 1), opacity 950ms cubic-bezier(0.22, 1, 0.36, 1), transform 1100ms cubic-bezier(0.22, 1, 0.36, 1)',
+                  'grid-template-rows 900ms cubic-bezier(0.22, 1, 0.36, 1), opacity 720ms cubic-bezier(0.22, 1, 0.36, 1), transform 820ms cubic-bezier(0.22, 1, 0.36, 1)',
+                transitionDelay: beat === 2 ? '280ms' : '0ms',
               }}
               className="pointer-events-none grid text-center"
             >
-              <div className="overflow-hidden pt-1">
-                <p className="font-mono-tech text-[11px] sm:text-xs text-[var(--sx-foss)] tracking-[0.28em] uppercase mb-2.5">
+              <div className="overflow-hidden pt-2 pb-1">
+                <p className="font-mono-tech text-[11px] sm:text-xs text-[var(--sx-foss)] tracking-[0.28em] uppercase mb-3">
                   The
                 </p>
-                <p className="font-display flex flex-wrap items-baseline justify-center gap-x-2.5 sm:gap-x-3.5 leading-[0.86] tracking-[-0.058em] text-[var(--sx-fg)]">
+                <p className="font-display flex flex-wrap items-baseline justify-center gap-x-2.5 sm:gap-x-4 leading-[0.88] tracking-[-0.06em] text-[var(--sx-fg)]">
                   <span className="text-[clamp(2.85rem,10vw,6.8rem)] font-extrabold">
                     <SplitText text="sceptix" interactive={false} />
                   </span>
                   <span
                     aria-hidden="true"
-                    className="hidden sm:inline-block w-2 h-2 rounded-full bg-[var(--sx-foss)] mb-[0.14em]"
+                    className="inline-block w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-[var(--sx-foss)] mb-[0.14em] shrink-0"
                   />
-                  <span className="sx-hero-outline text-[clamp(1.75rem,5.2vw,3.6rem)] font-bold tracking-[-0.04em]">
+                  <span className="sx-hero-outline text-[clamp(1.75rem,5.4vw,3.85rem)] font-bold tracking-[-0.04em]">
                     club
                   </span>
                 </p>
                 <div
-                  className="mx-auto mt-5 h-[1px] bg-[var(--sx-foss)]"
+                  className="mx-auto mt-6 h-[1px] bg-[var(--sx-foss)]"
                   style={{
                     width: beat === 2 ? '160px' : '0px',
-                    transition: 'width 1150ms cubic-bezier(0.16, 1, 0.3, 1)',
+                    transition: 'width 1050ms cubic-bezier(0.16, 1, 0.3, 1)',
+                    transitionDelay: beat === 2 ? '420ms' : '0ms',
                   }}
                 />
               </div>

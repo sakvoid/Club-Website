@@ -3,6 +3,7 @@ import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { Container } from '../ui/Container';
 import { Button } from '../ui/Button';
 import { RevealOnScroll, SplitText } from '../ui/MotionPrimitives';
+import { KineticManifesto } from './KineticManifesto';
 import { CLUB_INFO } from '../../lib/data';
 import { useRouter } from '../layout/RouterContext';
 
@@ -35,34 +36,24 @@ export const HeroSection: React.FC = () => {
               </span>
             </div>
 
-            <h1 className="text-[var(--sx-fg)]">
+            <h1 className="text-[var(--sx-fg)] pb-2.5">
               {/* Primary Display Lockup: Solid Bold + Stroked Outline */}
-              <span className="font-display flex flex-wrap items-baseline gap-x-3 sm:gap-x-5 leading-[0.82] tracking-[-0.062em] cursor-default select-none">
-                <span className="text-[clamp(4.2rem,14.8vw,12.4rem)] font-extrabold">
+              <span className="font-display flex flex-wrap items-baseline gap-x-2.5 sm:gap-x-4 md:gap-x-5 leading-[0.86] tracking-[-0.06em] pb-1.5 sm:pb-2 cursor-default select-none">
+                <span className="text-[clamp(3.35rem,14vw,12.2rem)] font-extrabold">
                   <SplitText text="sceptix" />
                 </span>
                 <span
                   aria-hidden="true"
-                  className="hidden sm:inline-block w-2.5 h-2.5 md:w-3.5 md:h-3.5 rounded-full bg-[var(--sx-foss)] mb-[0.14em] shrink-0"
+                  className="inline-block w-2 h-2 sm:w-2.5 sm:h-2.5 md:w-3.5 md:h-3.5 rounded-full bg-[var(--sx-foss)] mb-[0.14em] shrink-0"
                 />
-                <span className="sx-hero-outline text-[clamp(2.5rem,7.6vw,6.2rem)] font-bold tracking-[-0.045em] leading-[0.88]">
+                <span className="sx-hero-outline text-[clamp(2rem,7.8vw,6.4rem)] font-bold tracking-[-0.045em] leading-[0.88]">
                   <SplitText text="club" />
                 </span>
               </span>
 
-              {/* Architectural Offset Manifesto Line */}
-              <span className="mt-6 sm:mt-8 lg:pl-[9%] flex flex-col items-start">
-                <span className="font-editorial-serif italic font-normal text-[clamp(2.55rem,6.2vw,5.4rem)] tracking-[-0.02em] leading-[0.98] text-[var(--sx-fg)]">
-                  Liberate the{' '}
-                  <span className="relative inline-block">
-                    mind
-                    <span
-                      aria-hidden="true"
-                      className="hidden sm:block absolute left-0 right-0 -bottom-1 h-[2px] bg-[var(--sx-foss)]/80 sx-hero-rule"
-                    />
-                  </span>
-                  <span className="text-[var(--sx-foss)]">.</span>
-                </span>
+              {/* Architectural Offset Manifesto Line — Unbounded + Interactive Dot-Spiral Vortex */}
+              <span className="mt-7 sm:mt-9 lg:mt-10 lg:pl-[9%] flex flex-col items-start">
+                <KineticManifesto />
               </span>
             </h1>
           </RevealOnScroll>
@@ -91,7 +82,7 @@ export const HeroSection: React.FC = () => {
       {/* Quiet minimal bottom proof hairline */}
       <Container className="mt-8">
         <RevealOnScroll variant="up" delay={240} immediate>
-          <div className="pt-5 border-t border-[var(--sx-border)] grid grid-cols-2 md:grid-cols-4 gap-5 text-[11px] font-mono-tech">
+          <div className="pt-5 border-t border-[var(--sx-border)] grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-3.5 text-[11px] font-mono-tech">
             <div className="flex items-baseline gap-2">
               <span className="text-[var(--sx-muted)]">HackToFuture</span>
               <span className="text-[var(--sx-fg)] font-medium">91+</span>

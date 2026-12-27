@@ -69,11 +69,16 @@ export function manifestoCoverage(segments: readonly number[]): number {
   return sum / segments.length;
 }
 
+export type HeaderScrollMode = 'top' | 'hidden' | 'compact';
+
 export interface HeaderVisibilityState {
+  mode?: HeaderScrollMode;
   hidden: boolean;
   elevated: boolean;
   nearFooter: boolean;
   lastScrollY: number;
+  downAccum?: number;
+  upAccum?: number;
 }
 
 export function computeHeaderVisibility(
@@ -81,35 +86,97 @@ export function computeHeaderVisibility(
   scrollY: number,
   viewportHeight: number,
   documentHeight: number,
-  options?: { topThreshold?: number; deltaThreshold?: number; footerMargin?: number },
+  options?: {
+    topThreshold?: number;
+    hideDownDelta?: number;
+    showUpDelta?: number;
+    deltaThreshold?: number;
+    jitterThreshold?: number;
+    footerMargin?: number;
+    keepVisible?: boolean;
+  },
 ): HeaderVisibilityState {
-  const topThreshold = options?.topThreshold ?? 64;
-  const deltaThreshold = options?.deltaThreshold ?? 12;
-  const footerMargin = options?.footerMargin ?? 180;
+  const topThreshold = options?.topThreshold ?? 48;
+  const hideDownDelta = options?.hideDownDelta ?? options?.deltaThreshold ?? 26;
+  const showUpDelta = options?.showUpDelta ?? 12;
+  const jitterThreshold = options?.jitterThreshold ?? 1.5;
+  const footerMargin = options?.footerMargin ?? 0;
 
-  const y = Math.max(0, scrollY);
-  const delta = y - prev.lastScrollY;
   const maxScroll = Math.max(0, documentHeight - viewportHeight);
-  const nearFooter = maxScroll > 260 && y >= maxScroll - footerMargin;
-  const elevated = y > 24;
+  // Clamp to valid scroll bounds to neutralize iOS overscroll & rubber-band bounce
+  const y = maxScroll > 0 ? clamp(scrollY, 0, maxScroll) : Math.max(0, scrollY);
+  const delta = y - prev.lastScrollY;
+  const prevMode: HeaderScrollMode =
+    prev.mode ?? (prev.hidden ? 'hidden' : prev.elevated ? 'compact' : 'top');
+  const nearFooter = footerMargin > 0 && maxScroll > 260 && y >= maxScroll - footerMargin;
 
+  // Always show full transparent State A at top of page
   if (y <= topThreshold) {
-    return { hidden: false, elevated, nearFooter: false, lastScrollY: y };
+    return {
+      mode: 'top',
+      hidden: false,
+      elevated: false,
+      nearFooter: false,
+      lastScrollY: y,
+      downAccum: 0,
+      upAccum: 0,
+    };
   }
 
-  if (nearFooter) {
-    return { hidden: true, elevated, nearFooter: true, lastScrollY: y };
+  // Keep visible (compact if scrolled) when menu is open, focused, or actively interacting
+  if (options?.keepVisible) {
+    return {
+      mode: 'compact',
+      hidden: false,
+      elevated: true,
+      nearFooter,
+      lastScrollY: y,
+      downAccum: 0,
+      upAccum: 0,
+    };
   }
 
-  if (Math.abs(delta) < deltaThreshold) {
-    return { ...prev, elevated, nearFooter, lastScrollY: prev.lastScrollY };
+  // Ignore tiny micro-jitter so trackpad/touch wobble never flickers the header
+  if (Math.abs(delta) < jitterThreshold) {
+    return {
+      mode: prevMode,
+      hidden: prevMode === 'hidden',
+      elevated: prevMode === 'compact',
+      nearFooter,
+      lastScrollY: prev.lastScrollY,
+      downAccum: prev.downAccum ?? 0,
+      upAccum: prev.upAccum ?? 0,
+    };
+  }
+
+  let downAccum = prev.downAccum ?? 0;
+  let upAccum = prev.upAccum ?? 0;
+  let nextMode: HeaderScrollMode = prevMode === 'top' ? 'compact' : prevMode;
+
+  if (delta > 0) {
+    // Scrolling down: accumulate downward travel and reset upward travel
+    downAccum += delta;
+    upAccum = 0;
+    if (downAccum >= hideDownDelta) {
+      nextMode = 'hidden';
+    }
+  } else {
+    // Scrolling up: accumulate upward travel and reset downward travel
+    upAccum += Math.abs(delta);
+    downAccum = 0;
+    if (upAccum >= showUpDelta) {
+      nextMode = 'compact';
+    }
   }
 
   return {
-    hidden: delta > 0,
-    elevated,
-    nearFooter: false,
+    mode: nextMode,
+    hidden: nextMode === 'hidden',
+    elevated: nextMode === 'compact',
+    nearFooter,
     lastScrollY: y,
+    downAccum,
+    upAccum,
   };
 }
 
