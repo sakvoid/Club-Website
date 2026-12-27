@@ -1,0 +1,926 @@
+# SCEPTIX — Website Enhancement & Interactive Experience Overhaul
+
+You are an expert creative frontend developer, interaction designer,
+motion designer and creative technologist specialising in award-winning
+websites, immersive experiences and experimental web interactions.
+
+Your task is to enhance the EXISTING SCEPTIX website and elevate it
+to an Awwwards-level interactive website for a student-led Free and
+Open Source Software (FOSS) community.
+
+## 1. EXISTING WEBSITE
+
+https://sceptix-club.ai.studio
+
+## 2. REFERENCE WEBSITES
+
+Study the following websites before implementation.
+
+- https://quiet-goal-676001.framer.app
+  Typography, visual hierarchy, spacing, navigation and editorial design.
+
+- https://sosc.org.in
+  Creative transitions and immersive scrolling.
+
+- https://www.sceptix.in
+  Existing club identity and content reference.
+
+- https://www.contentarchitecture.dev
+  Project showcase, editorial layouts and interactive repository presentation.
+
+- https://monument.tv/team
+  Member presentation, photography and interactive team exploration.
+
+- https://udbhavnc7.github.io/portfolio/
+  Interactive ASCII backgrounds and cursor-responsive effects.
+
+Use these websites as creative inspiration.
+Develop an original and consistent visual identity for SCEPTIX.
+
+------------------------------------------------------------
+
+# 3. CRITICAL INSTRUCTIONS
+
+- Work on the existing codebase.
+- Do not rebuild the entire website from scratch.
+- Inspect the existing architecture before making changes.
+- Preserve all existing content, routes, functionality and integrations.
+- Preserve the existing splash screen and logo identity.
+- Preserve the Liberate the mind. experience.
+- Preserve the existing ASCII background interaction.
+- Preserve dark and light themes.
+- Preserve all existing member, project and event data.
+- Preserve existing filtering, navigation and viewing modes.
+- Improve existing animations instead of duplicating them.
+- Do not introduce unnecessary sections.
+- Do not replace real content with placeholder content.
+- Do not fabricate members, contributors, statistics or event information.
+- Maintain a modular and maintainable codebase.
+- Implement all requested features with working interactions.
+
+The website should feel handcrafted, experimental, sophisticated,
+technical, immersive and distinctly associated with open source.
+
+Avoid making the website look like a generic AI-generated template,
+SaaS landing page, corporate website or cybersecurity dashboard.
+
+------------------------------------------------------------
+
+# 4. GLOBAL DESIGN SYSTEM
+
+## Colour Palette
+
+Dark theme
+- Background — #050505
+- Primary text — #F5F5F5
+- Secondary text — #A1A1A1
+- Borders — #252525
+- Accent — Existing FOSS green
+
+Light theme
+- Background — #F5F5F2
+- Primary text — #080808
+- Secondary text — #555555
+- Borders — #D6D6D6
+- Accent — Accessible darker FOSS green
+
+Maintain approximately 90–95% monochrome visuals.
+
+Use green selectively for interactive elements, active states,
+cursor effects, highlights, indicators and meaningful animations.
+
+Avoid excessive gradients, glowing buttons, glassmorphism,
+unnecessary rounded cards and neon effects.
+
+## Typography
+
+Improve typography using the editorial characteristics of the
+Framer reference website.
+
+- Oversized bold headings.
+- Strong typography hierarchy.
+- Tight but readable letter spacing.
+- Combination of outlined and filled typography.
+- Large section numbers.
+- Monospace technical labels.
+- Generous negative space.
+- Responsive typography using CSS clamp().
+- Strong alignment across all pages.
+- Text reveals using overflow-hidden masks.
+
+Suggested font families, if compatible with existing branding
+- Space Grotesk
+- Geist
+- Archivo
+- IBM Plex Mono
+- JetBrains Mono
+
+Retain existing fonts wherever they already suit the identity.
+
+## Navigation
+
+Improve the existing navigation with a minimal floating design.
+
+- Compact and elegant navigation bar.
+- Smooth sliding active-page indicator.
+- Magnetic hover interaction.
+- Subtle background blur where necessary.
+- Smooth theme toggle.
+- Hide intelligently while scrolling down.
+- Reappear while scrolling upwards.
+- Preserve easy access to Home, Members, Events and Projects.
+- Create a full-screen editorial mobile navigation experience.
+- Animate mobile menu items using staggered typography reveals.
+
+------------------------------------------------------------
+
+# 5. SPLASH SCREEN AND INTRO EXPERIENCE
+
+Preserve and refine the existing introductory sequence.
+
+## Stage 1 — Logo
+
+- Display the SCEPTIX logo at the centre.
+- Introduce controlled rotation.
+- Allow ASCII characters to assemble around the logo.
+- Transition the logo smoothly into the SCEPTIX wordmark.
+- Maintain cinematic easing and precise timing.
+
+## Stage 2 — Liberate the mind.
+
+Display the existing slogan prominently.
+
+" Liberate the mind. "
+
+Implement a directional cursor-controlled colour transition.
+
+- Moving from left to right reveals FOSS green.
+- Moving from right to left restores white in dark mode.
+- Use black as the resting colour in light mode.
+- The colour boundary should follow cursor movement smoothly.
+- Introduce a subtle ASCII distortion at the transition boundary.
+- Support touch dragging on mobile.
+- Preserve the existing Enter Sceptix interaction.
+
+## Stage 3 — Homepage
+
+Transition seamlessly into the existing homepage.
+
+Avoid abrupt cuts, blank screens or unnecessary loading delays.
+
+Provide a visible Skip Intro option and avoid replaying the entire
+introduction during internal navigation.
+
+------------------------------------------------------------
+
+# 6. HOMEPAGE ENHANCEMENTS
+
+Retain the existing homepage structure and identity.
+
+Enhance the following areas.
+
+- Improve visual hierarchy and spacing.
+- Introduce more confident editorial typography.
+- Make headings reveal naturally during scrolling.
+- Improve alignment between text and interactive elements.
+- Add subtle magnetic interactions to primary buttons.
+- Refine the existing ASCII cursor response.
+- Introduce restrained depth through parallax.
+- Improve transitions between sections.
+- Animate statistics when entering the viewport.
+- Improve the existing domain showcase.
+
+## Interactive Domain Experiences
+
+Where appropriate, give each existing domain a unique miniature
+interactive demonstration.
+
+Examples
+
+- Web Development — Code transforming into a website.
+- App Development — Interactive mobile interface.
+- AI/ML — Interactive neural network visualisation.
+- Game Development — Small playable interaction.
+- Media and Film — Interactive photography filmstrip.
+- Open Source — Animated Git contribution branches.
+- Systems — Interactive terminal-inspired experience.
+
+Map these experiences to the actual domains in the existing website.
+
+Keep them lightweight and consistent with the monochrome identity.
+
+------------------------------------------------------------
+
+# 7. MEMBERS PAGE — THE COLLECTIVE
+
+Creative concept
+
+"People emerging from code."
+
+Preserve the existing Wall and Roster views, Council, Members,
+Alumni and all existing filters.
+
+The Members page should become an interactive editorial experience
+that celebrates the people behind SCEPTIX.
+
+## 7.1 Page Entrance — ASCII Portrait Reconstruction
+
+When entering the Members page
+
+1. Display a field of scattered monochrome ASCII characters.
+2. Characters gradually move towards their assigned positions.
+3. Characters form the silhouettes of member portraits.
+4. ASCII portraits progressively resolve into photographs.
+5. Member names and positions reveal through masked typography.
+6. The photographs settle into the existing Wall layout.
+
+Use actual member photographs where available.
+
+For members without photographs, create elegant typographic
+initial-based portraits using the same ASCII treatment.
+
+Use Canvas or WebGL for efficient rendering.
+
+Keep the entrance short and allow immediate interaction.
+
+## 7.2 Interactive Portrait Distortion
+
+On hovering over a member photograph
+
+- Convert the region beneath the cursor into ASCII characters.
+- Base ASCII density on the photograph's luminance.
+- Allow the distorted region to follow the cursor.
+- Reconstruct the original image as the cursor moves away.
+- Introduce occasional FOSS green characters.
+- Add subtle image displacement.
+- Maintain a premium monochrome photographic appearance.
+
+The interaction should feel responsive and organic.
+
+## 7.3 Member Spotlight
+
+Inspired by Monument's team presentation.
+
+When hovering over a member
+
+- Slightly dim surrounding members.
+- Expand the selected photograph subtly.
+- Transition the selected image from monochrome to colour.
+- Reveal the member's personal quote.
+- Reveal their role and technical domain.
+- Animate available GitHub and LinkedIn links into view.
+- Introduce subtle cursor-responsive depth.
+
+Keep the member's name visible without requiring hover.
+
+## 7.4 Wall to Roster Transformation
+
+This must be a genuine spatial transformation.
+
+When switching from Wall to Roster
+
+1. Every portrait shrinks into a thumbnail.
+2. Each portrait travels to its corresponding roster position.
+3. Member names move alongside their portraits.
+4. Roles, domains and social links unfold horizontally.
+5. The layout settles into a clean editorial list.
+
+When switching back to Wall, reverse the transformation.
+
+Use GSAP Flip or Motion layout animations with stable member IDs.
+
+Avoid simply fading one layout out and fading another in.
+
+## 7.5 Council, Members and Alumni Transitions
+
+Introduce a depth-based group transition.
+
+When switching categories
+
+- The current group moves slightly towards the viewer.
+- Its photographs move beyond the viewport.
+- The next group emerges from behind.
+- A large background word changes simultaneously.
+- Update the member counter using rolling typography.
+
+Background typography
+
+COUNCIL
+MEMBERS
+ALUMNI
+
+Maintain fast filtering and preserve scroll position where appropriate.
+
+## 7.6 Individual Member Profile
+
+When clicking a member
+
+- Expand the selected portrait into a full-screen profile.
+- Transform their name into the page heading.
+- Reveal their biography and position.
+- Display available technical skills.
+- Display projects contributed to.
+- Display events organised.
+- Display available social links.
+
+Allow navigation between members.
+
+Closing the profile should restore the portrait to its original
+position in the grid or roster.
+
+Use shared-element transitions.
+
+------------------------------------------------------------
+
+# 8. EVENTS PAGE — THE TIME MACHINE
+
+Creative concept
+
+"Travel through the history of SCEPTIX."
+
+Preserve all existing event data, chronology, categories,
+upcoming events, past events and filters.
+
+## 8.1 Interactive Chronological Timeline
+
+Create a visually immersive vertical timeline.
+
+- Display oversized year typography in the background.
+- Add a thin FOSS green timeline.
+- Introduce animated nodes representing events.
+- Progress the timeline according to scroll position.
+- Animate year changes using rolling numbers.
+- Reveal event photographs from their respective nodes.
+- Reveal descriptions using staggered line animations.
+- Allow previous events to recede subtly into the background.
+
+Scrolling upwards should naturally reverse the experience.
+
+Use actual event dates and chronology.
+
+Allow users to navigate directly to a particular year.
+
+## 8.2 Event Poster to Reality Transition
+
+This should be the signature interaction of the Events page.
+
+When clicking a completed event
+
+1. Expand its poster to occupy the viewport.
+2. Divide the poster into rectangular fragments.
+3. Transform each fragment into a real event photograph.
+4. Rearrange the photographs into a dynamic gallery.
+5. Reveal event details and statistics.
+6. Display available highlights, organisers, winners and outcomes.
+
+Create the visual experience of transitioning from an event
+announcement into the actual memories created during that event.
+
+Use a simpler shared-image transition when gallery assets
+are unavailable.
+
+## 8.3 Upcoming and Past Events
+
+Give Upcoming and Past events distinct visual behaviour.
+
+Upcoming events
+
+- Pulsating green indicators.
+- Live countdown when a confirmed date exists.
+- Animated borders.
+- Interactive registration buttons.
+- Active status indicators.
+- Dynamic typography.
+
+Past events
+
+- Monochrome photography.
+- Subtle film grain.
+- Archival date labels.
+- Event highlights.
+- Interactive photography galleries.
+- Recorded statistics.
+
+When switching between Upcoming and Past
+
+- Animate the timeline forwards or backwards.
+- Transform active indicators into photographic frames.
+- Update the background year.
+- Smoothly rearrange event content.
+
+## 8.4 Interactive Photography Filmstrip
+
+When hovering over a completed event
+
+- Reveal a horizontal filmstrip of available event photographs.
+- Allow horizontal cursor movement to scrub through images.
+- Display a minimal frame counter.
+- Introduce subtle photographic transitions.
+- Support touch swiping on mobile.
+
+The experience should resemble reviewing footage in a video editor.
+
+## 8.5 Event Detail Experience
+
+Create an immersive event detail layout containing available data.
+
+- Hero photograph or poster.
+- Event title.
+- Date and location.
+- Description.
+- Statistics.
+- Highlights.
+- Gallery.
+- Organisers.
+- Related projects.
+- Registration or external links.
+
+Use smooth shared-element transitions when opening and closing events.
+
+------------------------------------------------------------
+
+# 9. PROJECTS PAGE — THE REPO
+
+Creative concept
+
+"Code becoming reality."
+
+This page should strongly communicate the engineering and open-source
+culture of SCEPTIX.
+
+Preserve the existing Gallery, Index, Quick Brief, Case Study,
+technology filters and repository information.
+
+## 9.1 Source Code to Product Transformation
+
+This is the most important interaction on the Projects page.
+
+When hovering over a project preview
+
+- Display a source-code representation of the project.
+- Moving the cursor from left to right converts the code into
+  the finished product interface.
+- Moving from right to left converts the product back into code.
+- Create a narrow ASCII distortion boundary between both states.
+- Introduce subtle green syntax highlighting.
+- Maintain precise cursor tracking with smooth interpolation.
+
+For example
+
+The HackToFuture project begins with a code representation
+and transforms into the actual HackToFuture website preview.
+
+Use two layered representations
+
+Layer 1 — Source code or clearly illustrative code visualisation.
+Layer 2 — Actual project screenshot or product preview.
+
+Use CSS masks, clip-path, Canvas or WebGL for the transition.
+
+Use real public project code where appropriate and available.
+Never expose secrets, credentials or private source files.
+
+Support touch dragging on mobile.
+
+## 9.2 Gallery to Index Transformation
+
+When switching to Index
+
+1. Project screenshots compress vertically.
+2. Project titles travel into corresponding rows.
+3. Technology tags move into their assigned columns.
+4. Repository icons move towards the right.
+5. Project numbers remain visually anchored.
+6. The layout becomes a clean editorial index.
+
+Reverse this animation when returning to Gallery.
+
+Use stable project IDs and GSAP Flip or Motion layout animations.
+
+## 9.3 Cursor-Following Project Previews
+
+In Index mode
+
+- Hovering over a project row reveals a floating project preview.
+- The preview follows the cursor with subtle inertia.
+- Moving between rows transitions between project screenshots.
+- Add slight rotation based on cursor velocity.
+- Highlight the active row using FOSS green.
+- Keep the preview inside the viewport.
+
+Take inspiration from Content Architecture's editorial presentation.
+
+## 9.4 Git Branch Graph View
+
+Introduce a third optional viewing mode.
+
+GALLERY / INDEX / GRAPH
+
+Graph mode should present an interactive Git-inspired visualisation.
+
+- Each project appears as a node.
+- Each domain appears as a branch.
+- Contributors connect to their respective projects.
+- Technologies can be used to highlight related projects.
+- Selecting a project illuminates its connections in green.
+- Unrelated branches fade into the background.
+- Clicking a node opens the project details.
+- Support zoom, pan and fit-to-screen functionality.
+
+Generate relationships from actual project information.
+
+If actual Git history is unavailable, present the graph as a
+conceptual project relationship visualisation.
+
+Maintain a lightweight and accessible alternative for mobile.
+
+## 9.5 Repository Extraction Transition
+
+When opening a project
+
+1. Expand the selected project card.
+2. Extend its borders towards the viewport edges.
+3. Move surrounding projects away.
+4. Transform the project title into the main heading.
+5. Expand the screenshot into the hero preview.
+6. Reveal project information sequentially.
+
+Display available information
+
+- Project overview.
+- Problem statement.
+- Solution.
+- Screenshots.
+- Technology stack.
+- Features.
+- Contributors.
+- GitHub repository.
+- Live demonstration.
+- Related events.
+- Contribution instructions.
+
+Closing the project should restore its exact original position.
+
+## 9.6 Technology Filtering
+
+When selecting a technology or domain
+
+- Highlight matching projects.
+- Collapse non-matching projects.
+- Smoothly rearrange remaining projects.
+- Animate the project count.
+- Preserve the current viewing mode.
+
+Avoid abrupt layout changes.
+
+------------------------------------------------------------
+
+# 10. CONNECT ALL THREE PAGES
+
+This is one of the most important enhancements.
+
+Create a connected experience between Members, Projects and Events.
+
+The website should feel like one continuous interactive ecosystem.
+
+## Members to Projects
+
+When viewing a member's profile and selecting a project
+
+- Shrink the member portrait.
+- Move it into the contributor section of the selected project.
+- Expand the project preview into the project detail page.
+- Preserve visual continuity throughout the transition.
+
+## Projects to Events
+
+When selecting an event associated with a project
+
+- Transform the project screenshot into the event's hero image.
+- Transition the project heading into the event heading.
+- Reveal the event gallery and details.
+
+## Events to Members
+
+When selecting an event organiser
+
+- Expand their thumbnail into their member profile.
+- Transition surrounding event photographs away.
+- Reveal their contributions and roles.
+
+## Data Relationships
+
+Use stable identifiers for relationships between
+
+- Member IDs.
+- Project IDs.
+- Event IDs.
+- Contributor IDs.
+- Organiser IDs.
+- Domain IDs.
+
+Only display verified relationships available in the existing data.
+
+Preserve browser history, deep linking, back navigation,
+scroll restoration and selected filters.
+
+------------------------------------------------------------
+
+# 11. GLOBAL PAGE TRANSITIONS
+
+Create one coherent motion language across the website.
+
+## Home to Members
+
+The homepage ASCII characters gather into portrait silhouettes
+and resolve into the Members page.
+
+## Home to Events
+
+A horizontal green line emerges from the selected navigation item,
+rotates vertically and becomes the Events timeline.
+
+## Home to Projects
+
+The current interface briefly breaks into structured ASCII
+characters that reorganise into project previews.
+
+## Members to Events
+
+Member photographs compress into photographic frames and reorganise
+into the event timeline.
+
+## Events to Projects
+
+Event photographs transform into structured repository previews.
+
+## Returning Home
+
+The current page dissolves into the existing ASCII background,
+allowing the SCEPTIX homepage typography to emerge.
+
+Do not replay the initial splash screen during internal navigation.
+
+Keep transitions interruptible and responsive.
+
+------------------------------------------------------------
+
+# 12. MICROINTERACTIONS
+
+Introduce carefully designed microinteractions throughout the website.
+
+- Magnetic buttons.
+- Animated arrow directions.
+- Text scrambling on selected technical labels.
+- Rolling number counters.
+- Direction-aware hover effects.
+- Cursor-responsive image distortion.
+- Animated link underlines.
+- Smooth filter indicators.
+- Subtle image parallax.
+- Animated section numbering.
+- Masked typography reveals.
+- Interactive project and event previews.
+- Smooth theme transitions.
+- Subtle click feedback.
+
+Consider a minimal custom cursor with contextual labels
+
+VIEW
+OPEN
+EXPLORE
+DRAG
+SCROLL
+DISCOVER
+
+Enable the custom cursor only on compatible desktop devices.
+
+Avoid applying multiple competing effects to the same element.
+
+------------------------------------------------------------
+
+# 13. LIGHT AND DARK THEME TRANSITION
+
+Improve the existing theme switch.
+
+When switching themes
+
+- Generate a circular reveal originating from the theme button.
+- Expand the new theme across the viewport.
+- Smoothly invert backgrounds and typography.
+- Preserve green accent colours with accessible contrast.
+- Update ASCII rendering and graphic colours simultaneously.
+- Preserve the user's selected theme across visits.
+
+Use the View Transitions API where supported.
+
+Provide a simple CSS fallback.
+
+------------------------------------------------------------
+
+# 14. ANIMATION AND TECHNOLOGY STACK
+
+Inspect the existing project dependencies before implementation.
+
+Prefer the existing technology stack.
+
+Recommended libraries where necessary
+
+- GSAP — Advanced animation sequences.
+- GSAP ScrollTrigger — Scroll-driven storytelling.
+- GSAP Flip — Spatial layout transformations.
+- Motion — Component-level animations.
+- Lenis — Smooth scrolling where appropriate.
+- Canvas API — ASCII effects.
+- WebGL — Advanced image distortion and particle effects.
+- View Transitions API — Shared-element navigation.
+- SVG or D3.js — Interactive project graph.
+
+Avoid installing redundant animation libraries.
+
+Do not allow multiple animation systems to control the
+same element properties simultaneously.
+
+## Animation Timing
+
+- Hover interactions — 150–300ms.
+- Button interactions — 150–250ms.
+- Filter transitions — 300–500ms.
+- Layout transformations — 400–700ms.
+- Major page transitions — 600–900ms.
+- Cinematic introductory sequences — Keep short and skippable.
+
+Suggested easing
+
+- power3.out
+- power4.out
+- expo.out
+- cubic-bezier(0.76, 0, 0.24, 1)
+
+Use natural acceleration and deceleration.
+
+Avoid excessive bouncing and elastic animations.
+
+------------------------------------------------------------
+
+# 15. PERFORMANCE AND OPTIMISATION
+
+The website must remain fast despite its creative interactions.
+
+- Target smooth 60 FPS motion on capable devices.
+- Use requestAnimationFrame for cursor-controlled effects.
+- Prefer transform and opacity animations.
+- Lazy-load expensive visual effects.
+- Lazy-load offscreen photography.
+- Use responsive WebP or AVIF images where supported.
+- Pause animations outside the viewport.
+- Pause unnecessary rendering when the tab is hidden.
+- Cap Canvas resolution on high-density displays.
+- Avoid thousands of individual DOM elements for ASCII effects.
+- Dispose of WebGL resources when no longer required.
+- Clean up animation timelines and event listeners.
+- Prevent memory leaks during route transitions.
+- Avoid scroll hijacking.
+- Avoid layout shifts.
+- Prevent multiple smooth-scroll instances.
+- Dynamically import heavy visualisation libraries.
+- Provide fallbacks for low-performance devices.
+
+Do not sacrifice usability for animation complexity.
+
+------------------------------------------------------------
+
+# 16. RESPONSIVENESS AND ACCESSIBILITY
+
+Ensure the complete website functions across
+
+- Large desktop monitors.
+- Laptops.
+- Tablets.
+- Android devices.
+- iPhones.
+
+Mobile requirements
+
+- Replace hover interactions with appropriate tap or drag interactions.
+- Support swipeable galleries.
+- Simplify expensive particle effects.
+- Maintain readable typography.
+- Avoid horizontal overflow.
+- Preserve native vertical scrolling.
+- Provide accessible mobile navigation.
+- Ensure comfortable touch targets.
+
+Accessibility requirements
+
+- Support prefers-reduced-motion.
+- Preserve keyboard navigation.
+- Maintain visible focus indicators.
+- Maintain sufficient colour contrast.
+- Provide descriptive image alt text.
+- Ensure essential information is accessible without animation.
+- Allow Escape to close overlays.
+- Restore focus after closing profiles and project details.
+- Ensure interactive elements work without a custom cursor.
+
+------------------------------------------------------------
+
+# 17. IMPLEMENTATION PRIORITY
+
+Complete the work in the following order.
+
+Phase 1
+- Audit the existing codebase.
+- Refine typography, spacing and navigation.
+- Establish reusable motion utilities.
+- Improve theme transitions.
+
+Phase 2
+- Members ASCII portrait reconstruction.
+- Member spotlight.
+- Wall-to-Roster transformation.
+- Member profile expansion.
+
+Phase 3
+- Events chronological timeline.
+- Upcoming and Past transitions.
+- Event filmstrips.
+- Poster-to-reality transformation.
+
+Phase 4
+- Source-code-to-product transformation.
+- Gallery-to-Index transformation.
+- Floating project previews.
+- Repository extraction.
+- Interactive graph view.
+
+Phase 5
+- Cross-page relationships.
+- Shared-element transitions.
+- Global navigation animations.
+
+Phase 6
+- Mobile optimisation.
+- Accessibility.
+- Performance optimisation.
+- Testing and bug fixing.
+
+------------------------------------------------------------
+
+# 18. FINAL VERIFICATION
+
+After implementation
+
+- Run the existing build command.
+- Run linting and available tests.
+- Resolve all introduced errors.
+- Check browser console errors.
+- Verify all routes.
+- Verify every viewing mode.
+- Verify every filter.
+- Verify navigation and browser back functionality.
+- Verify dark and light themes.
+- Verify desktop and mobile interactions.
+- Verify reduced-motion support.
+- Test repeated page transitions for memory leaks.
+- Check that existing functionality remains intact.
+- Identify missing assets and provide graceful fallbacks.
+
+Do not claim features are working without verifying them.
+
+Do not stop after providing an implementation plan.
+
+Implement the requested changes directly in the existing codebase.
+
+------------------------------------------------------------
+
+# 19. FINAL CREATIVE DIRECTION
+
+The website should communicate three central ideas.
+
+MEMBERS
+People emerging from code.
+
+EVENTS
+Travelling through time.
+
+PROJECTS
+Code becoming reality.
+
+Every interaction should reinforce the identity of SCEPTIX.
+
+The final experience should feel like a creative intersection
+of open-source engineering, digital art, editorial design,
+interactive storytelling and experimental typography.
+
+Keep the interface mature, minimal, monochromatic, technically
+impressive and enjoyable to explore.
+
+Every animation should serve a purpose.
+
+Every page should have its own personality.
+
+Every page should feel connected.
+
+SCEPTIX.
+Liberate the mind.

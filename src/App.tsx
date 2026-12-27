@@ -1,0 +1,193 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useCallback, useEffect, useState } from 'react';
+import { ThemeProvider, useTheme } from './components/layout/ThemeContext';
+import { RouterProvider, useRouter } from './components/layout/RouterContext';
+import { Header } from './components/layout/Header';
+import { Footer } from './components/layout/Footer';
+import { AsciiBackground } from './components/ui/AsciiBackground';
+import { PersistentLogo } from './components/ui/PersistentLogo';
+import { ScrollProgressRail } from './components/ui/MotionPrimitives';
+import { CustomCursor } from './components/ui/CustomCursor';
+import { OpeningSequence } from './components/opening/OpeningSequence';
+import { HeroSection } from './components/home/HeroSection';
+import { AboutSection } from './components/home/AboutSection';
+import { DomainsSection } from './components/home/DomainsSection';
+import { FeaturedProjectsSection } from './components/home/FeaturedProjectsSection';
+import { FeaturedEventsSection } from './components/home/FeaturedEventsSection';
+import { CommitteeSection } from './components/home/CommitteeSection';
+import { ExploreMoreSection } from './components/home/ExploreMoreSection';
+import { ProjectsPage } from './components/projects/ProjectsPage';
+import { ProjectDetailPage } from './components/projects/ProjectDetailPage';
+import { EventsPage } from './components/events/EventsPage';
+import { MembersPage } from './components/members/MembersPage';
+import type { OpeningStage } from './lib/types';
+
+function shouldSkipIntroOnLoad(): boolean {
+  if (typeof window === 'undefined') return true;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('autostart') === '1' || params.get('skipIntro') === '1') {
+    return true;
+  }
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    return true;
+  }
+  // Do not replay full intro when landing directly on an internal route
+  const cleanPath = window.location.pathname.replace(/\/+$/, '') || '/';
+  if (cleanPath !== '/') {
+    return true;
+  }
+  // Avoid replaying once seen during the current browser session
+  try {
+    return window.sessionStorage.getItem('sceptix-intro-seen') === '1';
+  } catch {
+    return false;
+  }
+}
+
+const AppShell: React.FC = () => {
+  const { theme, toggleTheme } = useTheme();
+  const { route, pathname, navigate } = useRouter();
+  const [stage, setStage] = useState<OpeningStage>(() =>
+    shouldSkipIntroOnLoad() ? 'complete' : 'splash',
+  );
+
+  const introComplete = stage === 'complete';
+
+  const markIntroSeen = useCallback(() => {
+    try {
+      window.sessionStorage.setItem('sceptix-intro-seen', '1');
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
+
+  const handleIntroComplete = useCallback(() => {
+    markIntroSeen();
+    setStage('complete');
+  }, [markIntroSeen]);
+
+  const handleReplayIntro = useCallback(() => {
+    try {
+      window.sessionStorage.removeItem('sceptix-intro-seen');
+    } catch {
+      // Ignore storage access errors
+    }
+    navigate('/');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    setStage('splash');
+  }, [navigate]);
+
+  useEffect(() => {
+    document.body.dataset.state = introComplete ? 'ready' : stage;
+  }, [introComplete, stage]);
+
+  // Subtle title sync across routes
+  useEffect(() => {
+    const titleMap: Record<string, string> = {
+      home: 'SCEPTIX — Free & Open Source Software Club',
+      projects: 'The Repo — SCEPTIX',
+      'project-detail': 'Project Case Study — SCEPTIX',
+      events: 'Events — SCEPTIX',
+      members: 'Members — SCEPTIX',
+    };
+    document.title = titleMap[route.name] ?? titleMap.home;
+  }, [route.name]);
+
+  const asciiDensity =
+    !introComplete
+      ? stage === 'manifesto'
+        ? 'manifesto'
+        : 'ambient'
+      : route.name === 'home'
+        ? 'ambient'
+        : 'subtle';
+
+  return (
+    <div className="relative min-h-[100dvh] bg-[var(--sx-bg)] text-[var(--sx-fg)] sx-surface-transition">
+      {/* Skip-to-content accessibility link */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[60] focus:px-4 focus:py-2 focus:bg-[var(--sx-fg)] focus:text-[var(--sx-bg)] focus:text-sm focus:font-medium"
+      >
+        Skip to content
+      </a>
+
+      {/* Opaque backdrop strictly during opening so homepage content never bleeds through */}
+      {!introComplete && (
+        <div
+          aria-hidden="true"
+          className={`fixed inset-0 z-[48] bg-[var(--sx-bg)] transition-opacity duration-[680ms] ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-none ${
+            stage === 'transitioning' ? 'opacity-0' : 'opacity-100'
+          }`}
+        />
+      )}
+
+      {/* Optimized single-canvas interactive ASCII field */}
+      <AsciiBackground
+        density={asciiDensity}
+        theme={theme}
+        className={introComplete ? 'z-0' : 'z-[49]'}
+      />
+
+      {/* Signature persistent half-offscreen rotating wireframe logo */}
+      <PersistentLogo visible={introComplete} routeName={route.name} />
+
+      {/* Three-stage opening sequence: Logo -> Wordmark -> Liberate the mind. -> Home */}
+      <OpeningSequence
+        stage={stage}
+        onStageChange={setStage}
+        onComplete={handleIntroComplete}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+      />
+
+      {/* Scroll reading progress bar (Apple-inspired precision rail) */}
+      {introComplete && <ScrollProgressRail />}
+
+      {/* Contextual desktop-only custom cursor */}
+      <CustomCursor />
+
+      {/* Shared Apple-inspired disappearing header (#8) */}
+      <Header visibleAfterIntro={introComplete} />
+
+      {/* Main Routed Content */}
+      <main id="main-content" className="relative z-10">
+        <div key={pathname} className="sx-page-enter">
+          {route.name === 'home' && (
+            <>
+              <HeroSection />
+              <AboutSection />
+              <DomainsSection />
+              <FeaturedProjectsSection />
+              <FeaturedEventsSection />
+              <CommitteeSection />
+              <ExploreMoreSection />
+            </>
+          )}
+
+          {route.name === 'projects' && <ProjectsPage />}
+          {route.name === 'project-detail' && <ProjectDetailPage slug={route.slug} />}
+          {route.name === 'events' && <EventsPage />}
+          {route.name === 'members' && <MembersPage />}
+        </div>
+      </main>
+
+      {/* Shared Footer (#8) */}
+      <Footer onReplayIntro={handleReplayIntro} />
+    </div>
+  );
+};
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <RouterProvider>
+        <AppShell />
+      </RouterProvider>
+    </ThemeProvider>
+  );
+}

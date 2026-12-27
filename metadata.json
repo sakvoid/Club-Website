@@ -1,0 +1,6 @@
+{
+  "name": "SCEPTIX — Free & Open Source Software Club",
+  "description": "Next-generation website for The Sceptix Club at St Joseph Engineering College — an experimental editorial showcase of FOSS projects, events, domains, and community.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
