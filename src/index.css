@@ -237,6 +237,66 @@
   transform: translate3d(2px, -2px, 0);
 }
 
+/* Pixelate Button & Link System: stepped pixel-chamfer silhouette + detaching corner pips */
+.sx-px-btn {
+  clip-path: polygon(
+    0 5px,
+    5px 5px,
+    5px 0,
+    calc(100% - 5px) 0,
+    calc(100% - 5px) 5px,
+    100% 5px,
+    100% calc(100% - 5px),
+    calc(100% - 5px) calc(100% - 5px),
+    calc(100% - 5px) 100%,
+    5px 100%,
+    5px calc(100% - 5px),
+    0 calc(100% - 5px)
+  );
+}
+.sx-px-btn svg {
+  transition: transform 280ms var(--sx-ease-snap);
+}
+.sx-px-btn:hover svg {
+  transform: translate3d(2.5px, -2.5px, 0);
+}
+.sx-px-corner {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  background-color: var(--sx-foss);
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transition:
+    opacity 160ms var(--sx-ease-out),
+    transform 260ms var(--sx-ease-snap);
+}
+.sx-px-corner.sx-px-tl {
+  top: 5px;
+  left: 5px;
+  transform: translate3d(5px, 5px, 0) scale(0.35);
+}
+.sx-px-corner.sx-px-tr {
+  top: 5px;
+  right: 5px;
+  transform: translate3d(-5px, 5px, 0) scale(0.35);
+}
+.sx-px-corner.sx-px-bl {
+  bottom: 5px;
+  left: 5px;
+  transform: translate3d(5px, -5px, 0) scale(0.35);
+}
+.sx-px-corner.sx-px-br {
+  bottom: 5px;
+  right: 5px;
+  transform: translate3d(-5px, -5px, 0) scale(0.35);
+}
+.sx-px-corner.is-hovered {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
 /* Underline slide link */
 .sx-underline-link {
   position: relative;
@@ -674,7 +734,7 @@
   animation: sx-spine-dot-glow 2.4s ease-in-out infinite;
 }
 
-/* Circular View Transition theme reveal */
+/* Exponential Pixel-Cascade View Transition theme reveal */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -682,6 +742,30 @@
 }
 ::view-transition-new(root) {
   z-index: 999;
+}
+@keyframes sx-vt-hold {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.sx-pixel-vt::view-transition-old(root),
+.sx-pixel-vt::view-transition-new(root) {
+  animation: sx-vt-hold 3s linear both;
+}
+.sx-pixel-vt::view-transition-new(root) {
+  clip-path: url(#sx-pixel-theme-clip);
+  will-change: clip-path;
+}
+/* Freeze slow background/logo CSS transitions during View Transition snapshot capture
+   so old and new snapshots render with exact crisp monochrome + FOSS green colors. */
+.sx-theme-switching,
+.sx-theme-switching *,
+.sx-theme-switching *::before,
+.sx-theme-switching *::after {
+  transition: none !important;
 }
 
 /* Archival monochrome film grain overlay (used on past event plates) */
@@ -899,7 +983,9 @@ section[id] {
   .sx-morph-alt,
   .sx-accordion,
   .sx-ap-label > span,
-  .sx-ap-burger-line {
+  .sx-ap-burger-line,
+  .sx-px-corner,
+  .sx-px-btn svg {
     transition-duration: 0.01ms !important;
   }
   .group:hover .sx-poster-sheen::after {

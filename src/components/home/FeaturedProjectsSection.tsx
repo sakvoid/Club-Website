@@ -21,6 +21,7 @@ import {
 import { Container } from '../ui/Container';
 import { SectionHeading } from '../ui/SectionHeading';
 import { Button } from '../ui/Button';
+import { PixelLink } from '../ui/PixelButton';
 import { RevealOnScroll } from '../ui/MotionPrimitives';
 import { EditorialVisual } from '../ui/EditorialVisual';
 import { getProjects } from '../../lib/data';
@@ -941,15 +942,17 @@ export const FeaturedProjectsSection: React.FC = () => {
                         Open case study
                         <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
                       </Button>
-                      <a
+                      <PixelLink
                         href={activeProject.repoUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="sx-underline-link min-h-[38px] font-mono-tech text-xs text-[var(--sx-muted)] hover:text-[var(--sx-foss)]"
+                        variant="secondary"
+                        size="sm"
+                        className="font-mono-tech"
                       >
                         View on GitHub
                         <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-                      </a>
+                      </PixelLink>
                     </div>
                     <div className="flex flex-wrap gap-1.5 font-mono-tech text-[10px]">
                       {activeProject.stack.slice(0, 3).map((tech) => (

@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useCallback, useRef } from 'react';
 import { ArrowUp, ArrowUpRight, RotateCcw } from 'lucide-react';
 import { Container } from '../ui/Container';
 import { SceptixLogo } from '../ui/SceptixLogo';
-import { SplitText } from '../ui/MotionPrimitives';
+import { PixelButton } from '../ui/PixelButton';
+import { UnhingedSceptixMasthead } from './UnhingedSceptixMasthead';
 import { CLUB_INFO } from '../../lib/data';
 import { useRouter } from './RouterContext';
 import { useTheme } from './ThemeContext';
@@ -12,18 +13,36 @@ interface FooterProps {
 }
 
 /**
- * Redesigned Monumental Editorial Footer (#8).
- * Features a full-width interactive SCEPTIX masthead, clean directory & verified
- * socials, scroll-to-top button, replay intro action, and theme toggle.
+ * Monumental Editorial Footer with pixelate action buttons and an unhinged
+ * interactive pixel-physics SCEPTIX masthead (drag to shatter, click to detonate).
  */
 export const Footer: React.FC<FooterProps> = ({ onReplayIntro }) => {
   const { navigate } = useRouter();
   const { theme, toggleTheme } = useTheme();
+  const emblemRef = useRef<HTMLSpanElement | null>(null);
+  const spinAngleRef = useRef(0);
 
   const handleNav = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
     e.preventDefault();
     navigate(path);
   };
+
+  // Drive the companion emblem rotation/jitter directly via DOM ref for zero React re-renders
+  const handleChaosChange = useCallback((level: number) => {
+    const el = emblemRef.current;
+    if (!el) return;
+    if (level > 0.04) {
+      spinAngleRef.current = (spinAngleRef.current + level * 14) % 360;
+      const jitterX = (Math.random() - 0.5) * level * 7;
+      const jitterY = (Math.random() - 0.5) * level * 7;
+      const scale = 1 + level * 0.14;
+      el.style.transform = `translate3d(${jitterX.toFixed(1)}px, ${jitterY.toFixed(1)}px, 0) rotate(${spinAngleRef.current.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+      el.style.filter = `drop-shadow(0 0 ${Math.round(level * 18)}px var(--sx-foss))`;
+    } else {
+      el.style.transform = `translate3d(0, 0, 0) rotate(${spinAngleRef.current.toFixed(1)}deg) scale(1)`;
+      el.style.filter = 'none';
+    }
+  }, []);
 
   return (
     <footer className="relative z-10 border-t border-[var(--sx-border-strong)] bg-[var(--sx-bg)] sx-surface-transition mt-24 sm:mt-32 overflow-hidden">
@@ -44,24 +63,26 @@ export const Footer: React.FC<FooterProps> = ({ onReplayIntro }) => {
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
+              <PixelButton
+                variant="secondary"
+                size="sm"
                 onClick={onReplayIntro}
-                className="sx-btn sx-btn-secondary inline-flex items-center gap-2 min-h-[40px] px-4 text-xs font-mono-tech cursor-pointer"
+                className="font-mono-tech"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 Replay opening
-              </button>
-              <button
-                type="button"
+              </PixelButton>
+              <PixelButton
+                variant="secondary"
+                size="sm"
                 onClick={(e) => {
                   const r = e.currentTarget.getBoundingClientRect();
                   toggleTheme({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
                 }}
-                className="sx-btn sx-btn-secondary inline-flex items-center gap-2 min-h-[40px] px-4 text-xs font-mono-tech cursor-pointer"
+                className="font-mono-tech"
               >
                 {theme === 'dark' ? 'Light theme' : 'Dark theme'}
-              </button>
+              </PixelButton>
             </div>
           </div>
 
@@ -164,12 +185,13 @@ export const Footer: React.FC<FooterProps> = ({ onReplayIntro }) => {
           </div>
         </div>
 
-        {/* Monumental edge-to-edge brand masthead */}
+        {/* Unhinged Interactive Pixel-Physics Masthead */}
         <div className="py-8 sm:py-12 flex items-center justify-between gap-6 border-b border-[var(--sx-border)] select-none">
-          <div className="font-display text-[clamp(3.2rem,14vw,11.5rem)] font-bold tracking-[-0.055em] leading-[0.82] text-[var(--sx-fg)] cursor-default">
-            <SplitText text="SCEPTIX" />
-          </div>
-          <span className="hidden sm:inline-flex w-20 h-20 lg:w-28 lg:h-28 shrink-0 transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] hover:rotate-180">
+          <UnhingedSceptixMasthead onChaosChange={handleChaosChange} />
+          <span
+            ref={emblemRef}
+            className="hidden sm:inline-flex w-20 h-20 lg:w-28 lg:h-28 shrink-0 transition-[transform,filter] duration-150 ease-out will-change-transform"
+          >
             <SceptixLogo variant="solid" title="SCEPTIX emblem" className="w-full h-full" />
           </span>
         </div>

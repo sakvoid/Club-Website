@@ -1,28 +1,16 @@
 import React from 'react';
-
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'foss';
+import { PixelButton } from './PixelButton';
+import type { PixelButtonSize, PixelButtonVariant } from './PixelButton';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: ButtonVariant;
-  size?: 'sm' | 'md' | 'lg';
+  variant?: PixelButtonVariant;
+  size?: PixelButtonSize;
 }
 
-const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'sx-btn sx-btn-primary',
-  secondary: 'sx-btn sx-btn-secondary',
-  ghost: 'sx-btn sx-btn-ghost',
-  foss: 'sx-btn sx-btn-foss',
-};
-
-const sizeStyles: Record<'sm' | 'md' | 'lg', string> = {
-  sm: 'min-h-[38px] px-4 py-1.5 text-xs',
-  md: 'min-h-[44px] px-5 py-2.5 text-sm',
-  lg: 'min-h-[50px] px-7 py-3 text-sm',
-};
-
 /**
- * Kinetic architectural button featuring smooth upward curtain fill sweep,
- * crisp monochrome/FOSS-green inversion, and tactile micro-press spring.
+ * Shared site Button backed by the interactive PixelButton system:
+ * stepped pixel-chamfer silhouette, pointer-seeded pixel flood hover fill,
+ * cursor sparkle wake, and detaching corner pixel pips.
  */
 export const Button: React.FC<ButtonProps> = ({
   variant = 'primary',
@@ -33,12 +21,8 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   return (
-    <button
-      type={type}
-      className={`inline-flex items-center justify-center gap-2.5 font-medium tracking-[-0.01em] whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${variantClasses[variant]} ${sizeStyles[size]} ${className}`}
-      {...props}
-    >
+    <PixelButton variant={variant} size={size} className={className} type={type} {...props}>
       {children}
-    </button>
+    </PixelButton>
   );
 };
