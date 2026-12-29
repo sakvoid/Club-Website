@@ -667,6 +667,94 @@
   filter: blur(0);
 }
 
+/* MembersPage staggered grid entrance & skill tag filtering transitions */
+@keyframes sx-member-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) scale(0.962);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+.sx-member-enter {
+  animation: sx-member-enter 540ms var(--sx-ease-out) both;
+  will-change: transform, opacity;
+}
+
+@keyframes sx-roster-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+.sx-roster-enter {
+  animation: sx-roster-enter 440ms var(--sx-ease-out) both;
+  will-change: transform, opacity;
+}
+
+@keyframes sx-skill-chip-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 7px, 0) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+.sx-skill-chip-in {
+  animation: sx-skill-chip-in 300ms var(--sx-ease-snap) both;
+}
+
+@keyframes sx-empty-state-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+.sx-empty-state-in {
+  animation: sx-empty-state-in 420ms var(--sx-ease-out) both;
+}
+
+.sx-skill-btn {
+  position: relative;
+  overflow: hidden;
+  transition:
+    color 240ms var(--sx-ease-out),
+    background-color 280ms var(--sx-ease-out),
+    border-color 260ms var(--sx-ease-out),
+    box-shadow 300ms var(--sx-ease-out),
+    transform 180ms var(--sx-ease-snap);
+}
+.sx-skill-btn::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background-color: var(--sx-foss);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 280ms var(--sx-ease-snap);
+}
+.sx-skill-btn[aria-pressed='true']::after {
+  transform: scaleX(1);
+}
+.sx-skill-btn:active {
+  transform: scale(0.95);
+}
+
 /* Clock chronometer shutter & auto-advance bar */
 @keyframes sx-clock-curtain {
   0% {
@@ -1056,7 +1144,11 @@ section[id] {
   .sx-ap-enter .sx-ap-enter-left-outer,
   .sx-ap-enter .sx-ap-enter-right-inner,
   .sx-ap-enter .sx-ap-enter-right-outer,
-  .sx-ap-enter .sx-ap-enter-util {
+  .sx-ap-enter .sx-ap-enter-util,
+  .sx-member-enter,
+  .sx-roster-enter,
+  .sx-skill-chip-in,
+  .sx-empty-state-in {
     animation: none !important;
     transition: none !important;
     opacity: 1 !important;
@@ -1072,7 +1164,9 @@ section[id] {
   .sx-ap-label > span,
   .sx-ap-burger-line,
   .sx-px-corner,
-  .sx-px-btn svg {
+  .sx-px-btn svg,
+  .sx-skill-btn,
+  .sx-skill-btn::after {
     transition-duration: 0.01ms !important;
   }
   .group:hover .sx-poster-sheen::after {

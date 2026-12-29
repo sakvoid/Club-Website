@@ -82,6 +82,9 @@ export const MembersPage: React.FC = () => {
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const flipSnapshotRef = useRef<FlipSnapshot | null>(null);
+  const gridFlipSnapshotRef = useRef<FlipSnapshot | null>(null);
+  const [filterCycle, setFilterCycle] = useState(0);
+  const [enteringIds, setEnteringIds] = useState<Set<string>>(() => new Set());
   const savedScrollRef = useRef<number>(0);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const progressRef = useRef<HTMLDivElement | null>(null);
@@ -110,21 +113,66 @@ export const MembersPage: React.FC = () => {
     [members, activeGroup, activeDomain, selectedSkills, coreOnly, query],
   );
 
+  const applyFilterTransition = (
+    updater: () => void,
+    nextParams: {
+      group?: string;
+      domain?: string;
+      skills?: string[];
+      coreOnly?: boolean;
+      query?: string;
+    },
+  ) => {
+    gridFlipSnapshotRef.current = captureFlipSnapshot(stageRef.current, '[data-grid-flip-id]');
+    const nextFiltered = filterMembersByFacets(members, {
+      group: nextParams.group ?? activeGroup,
+      domain: nextParams.domain ?? activeDomain,
+      skills: nextParams.skills ?? selectedSkills,
+      coreOnly: nextParams.coreOnly ?? coreOnly,
+      query: nextParams.query ?? query,
+    });
+    const prevIds = new Set(filtered.map((m) => m.id));
+    const newlyEntering = new Set<string>();
+    for (const m of nextFiltered) {
+      if (!prevIds.has(m.id)) newlyEntering.add(m.id);
+    }
+    setEnteringIds(newlyEntering);
+    setFilterCycle((c) => c + 1);
+    updater();
+  };
+
   const toggleSkill = (tag: string) => {
-    setSelectedSkills((prev) =>
-      prev.some((s) => s.toLowerCase() === tag.toLowerCase())
-        ? prev.filter((s) => s.toLowerCase() !== tag.toLowerCase())
-        : [...prev, tag],
-    );
+    const nextSkills = selectedSkills.some((s) => s.toLowerCase() === tag.toLowerCase())
+      ? selectedSkills.filter((s) => s.toLowerCase() !== tag.toLowerCase())
+      : [...selectedSkills, tag];
+    applyFilterTransition(() => setSelectedSkills(nextSkills), { skills: nextSkills });
   };
 
   const applySingleSkill = (tag: string) => {
-    setActiveGroup('All');
-    setActiveDomain('All');
-    setCoreOnly(false);
-    setSelectedSkills([tag]);
-    setSpotlightId(null);
-    setSelectedId(null);
+    applyFilterTransition(
+      () => {
+        setActiveGroup('All');
+        setActiveDomain('All');
+        setCoreOnly(false);
+        setSelectedSkills([tag]);
+        setSpotlightId(null);
+        setSelectedId(null);
+      },
+      { group: 'All', domain: 'All', coreOnly: false, skills: [tag] },
+    );
+  };
+
+  const resetFilters = () => {
+    applyFilterTransition(
+      () => {
+        setActiveGroup('All');
+        setActiveDomain('All');
+        setSelectedSkills([]);
+        setCoreOnly(false);
+        setQuery('');
+      },
+      { group: 'All', domain: 'All', skills: [], coreOnly: false, query: '' },
+    );
   };
 
   const openSpotlight = (id?: string) => {
@@ -150,6 +198,8 @@ export const MembersPage: React.FC = () => {
   // Trigger genuine FLIP animation after viewMode changes
   const switchViewMode = (next: 'wall' | 'roster') => {
     if (next === viewMode) return;
+    gridFlipSnapshotRef.current = null;
+    setEnteringIds(new Set());
     flipSnapshotRef.current = captureFlipSnapshot(stageRef.current);
     setViewMode(next);
   };
@@ -158,8 +208,22 @@ export const MembersPage: React.FC = () => {
     const snap = flipSnapshotRef.current;
     if (!snap) return;
     flipSnapshotRef.current = null;
-    playFlipAnimation(stageRef.current, snap, { duration: 600, stagger: 12 });
+    playFlipAnimation(stageRef.current, snap, { duration: 600, stagger: 12, fill: 'backwards' });
   }, [viewMode]);
+
+  // Smooth FLIP glide for persisting grid items & chapters during facet/skill tag filtering
+  useLayoutEffect(() => {
+    const snap = gridFlipSnapshotRef.current;
+    if (!snap) return;
+    gridFlipSnapshotRef.current = null;
+    playFlipAnimation(stageRef.current, snap, {
+      selector: '[data-grid-flip-id]',
+      duration: 540,
+      stagger: 16,
+      maxDelay: 220,
+      fill: 'backwards',
+    });
+  }, [activeGroup, activeDomain, selectedSkills, coreOnly, query]);
 
   // Top scroll progress hairline
   useEffect(() => {
@@ -397,7 +461,9 @@ export const MembersPage: React.FC = () => {
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => setActiveGroup(grp)}
+                  onClick={() =>
+                    applyFilterTransition(() => setActiveGroup(grp), { group: grp })
+                  }
                   className={`relative min-h-[44px] sm:min-h-[36px] inline-flex items-center pb-1 text-xs font-mono-tech whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                     active
                       ? 'text-[var(--sx-fg)] font-medium'
@@ -422,7 +488,10 @@ export const MembersPage: React.FC = () => {
                 type="search"
                 autoFocus
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  applyFilterTransition(() => setQuery(val), { query: val });
+                }}
                 onBlur={() => {
                   if (!query) setSearchOpen(false);
                 }}
@@ -432,8 +501,13 @@ export const MembersPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  setQuery('');
-                  setSearchOpen(false);
+                  applyFilterTransition(
+                    () => {
+                      setQuery('');
+                      setSearchOpen(false);
+                    },
+                    { query: '' },
+                  );
                 }}
                 aria-label="Clear search"
                 className="absolute right-2.5 text-[var(--sx-muted)] hover:text-[var(--sx-fg)] cursor-pointer"
@@ -464,9 +538,11 @@ export const MembersPage: React.FC = () => {
               <button
                 key={dom}
                 type="button"
-                onClick={() => setActiveDomain(dom)}
+                onClick={() =>
+                  applyFilterTransition(() => setActiveDomain(dom), { domain: dom })
+                }
                 aria-pressed={active}
-                className={`min-h-[30px] px-2.5 border shrink-0 whitespace-nowrap cursor-pointer transition-colors ${
+                className={`sx-skill-btn min-h-[30px] px-2.5 border shrink-0 whitespace-nowrap cursor-pointer ${
                   active
                     ? 'border-[var(--sx-foss)] bg-[var(--sx-foss)]/12 text-[var(--sx-foss)] font-medium'
                     : 'border-[var(--sx-border)] text-[var(--sx-muted)] hover:text-[var(--sx-fg)] hover:border-[var(--sx-border-strong)]'
@@ -491,9 +567,12 @@ export const MembersPage: React.FC = () => {
           <button
             type="button"
             data-testid="core-only-toggle"
-            onClick={() => setCoreOnly((prev) => !prev)}
+            onClick={() => {
+              const nextCore = !coreOnly;
+              applyFilterTransition(() => setCoreOnly(nextCore), { coreOnly: nextCore });
+            }}
             aria-pressed={coreOnly}
-            className={`min-h-[30px] px-2.5 border shrink-0 whitespace-nowrap inline-flex items-center gap-1 cursor-pointer transition-colors ${
+            className={`sx-skill-btn min-h-[30px] px-2.5 border shrink-0 whitespace-nowrap inline-flex items-center gap-1 cursor-pointer ${
               coreOnly
                 ? 'border-[var(--sx-foss)] bg-[var(--sx-foss)] text-[var(--sx-on-foss)] font-semibold'
                 : 'border-[var(--sx-border-strong)] text-[var(--sx-fg-secondary)] hover:border-[var(--sx-foss)] hover:text-[var(--sx-foss)]'
@@ -503,8 +582,9 @@ export const MembersPage: React.FC = () => {
             Core Only
           </button>
 
-          {visibleSkillTags.map(({ tag, count }) => {
+          {visibleSkillTags.map(({ tag, count }, idx) => {
             const active = selectedSkills.some((s) => s.toLowerCase() === tag.toLowerCase());
+            const isExtra = idx >= 8;
             return (
               <button
                 key={tag}
@@ -512,9 +592,16 @@ export const MembersPage: React.FC = () => {
                 data-testid={`skill-tag-${tag}`}
                 onClick={() => toggleSkill(tag)}
                 aria-pressed={active}
-                className={`min-h-[30px] px-2.5 border shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                style={
+                  isExtra
+                    ? { animationDelay: `${Math.min((idx - 8) * 18, 220)}ms` }
+                    : undefined
+                }
+                className={`sx-skill-btn min-h-[30px] px-2.5 border shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer ${
+                  isExtra ? 'sx-skill-chip-in' : ''
+                } ${
                   active
-                    ? 'border-[var(--sx-foss)] bg-[var(--sx-foss)]/12 text-[var(--sx-foss)] font-medium'
+                    ? 'border-[var(--sx-foss)] bg-[var(--sx-foss)]/12 text-[var(--sx-foss)] font-medium shadow-[0_0_0_1px_var(--sx-foss-ring)]'
                     : 'border-[var(--sx-border)] text-[var(--sx-muted)] hover:text-[var(--sx-fg)] hover:border-[var(--sx-border-strong)]'
                 }`}
               >
@@ -539,14 +626,8 @@ export const MembersPage: React.FC = () => {
             <button
               type="button"
               data-testid="clear-member-filters"
-              onClick={() => {
-                setActiveGroup('All');
-                setActiveDomain('All');
-                setSelectedSkills([]);
-                setCoreOnly(false);
-                setQuery('');
-              }}
-              className="min-h-[30px] px-2 ml-auto text-[var(--sx-foss)] hover:underline underline-offset-4 inline-flex items-center gap-1 cursor-pointer shrink-0"
+              onClick={resetFilters}
+              className="sx-skill-chip-in min-h-[30px] px-2 ml-auto text-[var(--sx-foss)] hover:underline underline-offset-4 inline-flex items-center gap-1 cursor-pointer shrink-0"
             >
               <X className="w-3 h-3" aria-hidden="true" />
               Clear
@@ -557,19 +638,13 @@ export const MembersPage: React.FC = () => {
         {/* FLIP Container */}
         <div ref={stageRef} className="relative z-10">
           {filtered.length === 0 ? (
-            <div className="py-24 text-center border-b border-[var(--sx-border)]">
+            <div className="sx-empty-state-in py-24 text-center border-b border-[var(--sx-border)]">
               <p className="font-display text-2xl text-[var(--sx-fg)]">No matching people.</p>
               <PixelButton
                 variant="secondary"
                 size="md"
                 className="mt-6"
-                onClick={() => {
-                  setActiveGroup('All');
-                  setActiveDomain('All');
-                  setSelectedSkills([]);
-                  setCoreOnly(false);
-                  setQuery('');
-                }}
+                onClick={resetFilters}
               >
                 Reset filters
               </PixelButton>
@@ -580,8 +655,12 @@ export const MembersPage: React.FC = () => {
               {visibleChapters.map((chapter) => {
                 const groupMembers = filtered.filter((m) => m.group === chapter.group);
                 return (
-                  <section key={chapter.group} aria-labelledby={`wall-${chapter.group}`}>
-                    <RevealOnScroll variant="mask">
+                  <section
+                    key={chapter.group}
+                    aria-labelledby={`wall-${chapter.group}`}
+                    data-grid-flip-id={`wall-chapter-${chapter.group}`}
+                  >
+                    <RevealOnScroll variant="mask" immediate={filterCycle > 0}>
                       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b-2 border-[var(--sx-fg)] mb-8 sm:mb-10">
                         <div>
                           <span className="font-mono-tech text-[11px] text-[var(--sx-foss)]">
@@ -601,22 +680,44 @@ export const MembersPage: React.FC = () => {
                     </RevealOnScroll>
 
                     <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 lg:gap-8">
-                      {groupMembers.map((member, idx) => (
-                        <RevealOnScroll
-                          key={member.id}
-                          variant="up"
-                          delay={Math.min(idx * 40, 200)}
-                          className={idx % 3 === 1 ? 'lg:mt-10' : ''}
-                        >
-                          <MemberCard
-                            member={member}
-                            onSelect={(m) => openMember(m.id)}
-                            onSpotlight={(m) => openSpotlight(m.id)}
-                            onHover={(m) => setHoveredId(m?.id ?? null)}
-                            dimmed={Boolean(hoveredId && hoveredId !== member.id)}
-                          />
-                        </RevealOnScroll>
-                      ))}
+                      {groupMembers.map((member, idx) => {
+                        const col = idx % 3;
+                        const row = Math.floor(idx / 3);
+                        const waveDelay = Math.min((row % 3) * 55 + col * 75, 420);
+                        const isEntering = filterCycle > 0 && enteringIds.has(member.id);
+                        return (
+                          <div
+                            key={member.id}
+                            data-grid-flip-id={`member-tile-${member.id}`}
+                            data-member-id={member.id}
+                            className={idx % 3 === 1 ? 'lg:mt-10' : ''}
+                          >
+                            <RevealOnScroll
+                              variant="scale"
+                              delay={filterCycle === 0 ? waveDelay : 0}
+                              immediate={filterCycle > 0}
+                              className="h-full"
+                            >
+                              <div
+                                style={
+                                  isEntering
+                                    ? { animationDelay: `${Math.min(idx * 42, 320)}ms` }
+                                    : undefined
+                                }
+                                className={`h-full ${isEntering ? 'sx-member-enter' : ''}`}
+                              >
+                                <MemberCard
+                                  member={member}
+                                  onSelect={(m) => openMember(m.id)}
+                                  onSpotlight={(m) => openSpotlight(m.id)}
+                                  onHover={(m) => setHoveredId(m?.id ?? null)}
+                                  dimmed={Boolean(hoveredId && hoveredId !== member.id)}
+                                />
+                              </div>
+                            </RevealOnScroll>
+                          </div>
+                        );
+                      })}
                     </div>
                   </section>
                 );
@@ -628,7 +729,11 @@ export const MembersPage: React.FC = () => {
               {visibleChapters.map((chapter) => {
                 const groupMembers = filtered.filter((m) => m.group === chapter.group);
                 return (
-                  <section key={chapter.group} aria-labelledby={`roster-${chapter.group}`}>
+                  <section
+                    key={chapter.group}
+                    aria-labelledby={`roster-${chapter.group}`}
+                    data-grid-flip-id={`roster-chapter-${chapter.group}`}
+                  >
                     <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b-2 border-[var(--sx-fg)]">
                       <div>
                         <span className="font-mono-tech text-[11px] text-[var(--sx-foss)]">
@@ -647,50 +752,64 @@ export const MembersPage: React.FC = () => {
                     </div>
 
                     <div className="divide-y divide-[var(--sx-border)] border-b border-[var(--sx-border)]">
-                      {groupMembers.map((member) => {
+                      {groupMembers.map((member, idx) => {
                         const seed = Number.parseInt(member.index, 10) || 1;
+                        const animateRowIn = filterCycle === 0 || enteringIds.has(member.id);
                         return (
                           <button
                             key={member.id}
                             type="button"
+                            data-grid-flip-id={`member-row-${member.id}`}
+                            data-member-id={member.id}
                             data-cursor="OPEN"
                             onClick={() => openMember(member.id)}
-                            className="group relative w-full text-left py-4 px-2 sm:px-4 flex items-center justify-between gap-4 overflow-hidden cursor-pointer hover:bg-[var(--sx-surface)]/70 transition-colors"
+                            className="group relative w-full text-left overflow-hidden cursor-pointer hover:bg-[var(--sx-surface)]/70 transition-colors"
                           >
-                            <div className="flex items-center gap-3.5 sm:gap-6 min-w-0 flex-1">
-                              <span className="font-mono-tech text-[11px] text-[var(--sx-muted)] group-hover:text-[var(--sx-foss)] shrink-0">
-                                {member.index}
-                              </span>
+                            <div
+                              style={
+                                animateRowIn
+                                  ? { animationDelay: `${Math.min(idx * 28, 280)}ms` }
+                                  : undefined
+                              }
+                              className={`w-full py-4 px-2 sm:px-4 flex items-center justify-between gap-4 ${
+                                animateRowIn ? 'sx-roster-enter' : ''
+                              }`}
+                            >
+                              <div className="flex items-center gap-3.5 sm:gap-6 min-w-0 flex-1">
+                                <span className="font-mono-tech text-[11px] text-[var(--sx-muted)] group-hover:text-[var(--sx-foss)] shrink-0">
+                                  {member.index}
+                                </span>
 
-                              {/* Compact ASCII Thumbnail with FLIP anchor */}
-                              <div
-                                data-flip-id={`member-portrait-${member.id}`}
-                                className="w-12 h-12 sm:w-14 sm:h-14 border border-[var(--sx-border)] bg-[var(--sx-surface)] shrink-0 overflow-hidden"
-                              >
-                                <AsciiPortrait initials={member.initials} seed={seed} compact />
-                              </div>
-
-                              <div className="min-w-0">
-                                <h3
-                                  data-flip-id={`member-name-${member.id}`}
-                                  className="font-display text-lg sm:text-2xl font-bold tracking-[-0.03em] text-[var(--sx-fg)] group-hover:text-[var(--sx-foss)] transition-colors truncate"
+                                {/* Compact ASCII Thumbnail with FLIP anchor */}
+                                <div
+                                  data-flip-id={`member-portrait-${member.id}`}
+                                  className="w-12 h-12 sm:w-14 sm:h-14 border border-[var(--sx-border)] bg-[var(--sx-surface)] shrink-0 overflow-hidden"
                                 >
-                                  {member.displayName}
-                                </h3>
-                                <p className="text-[11px] sm:text-xs font-mono-tech text-[var(--sx-muted)] truncate">
-                                  {member.role}
-                                </p>
-                              </div>
-                            </div>
+                                  <AsciiPortrait initials={member.initials} seed={seed} compact />
+                                </div>
 
-                            <div className="flex items-center gap-4 shrink-0">
-                              <span className="hidden md:inline font-mono-tech text-xs text-[var(--sx-fg-secondary)]">
-                                {member.domain}
-                              </span>
-                              <ArrowUpRight
-                                className="w-4 h-4 text-[var(--sx-muted)] group-hover:text-[var(--sx-foss)] transition-colors"
-                                aria-hidden="true"
-                              />
+                                <div className="min-w-0">
+                                  <h3
+                                    data-flip-id={`member-name-${member.id}`}
+                                    className="font-display text-lg sm:text-2xl font-bold tracking-[-0.03em] text-[var(--sx-fg)] group-hover:text-[var(--sx-foss)] transition-colors truncate"
+                                  >
+                                    {member.displayName}
+                                  </h3>
+                                  <p className="text-[11px] sm:text-xs font-mono-tech text-[var(--sx-muted)] truncate">
+                                    {member.role}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-4 shrink-0">
+                                <span className="hidden md:inline font-mono-tech text-xs text-[var(--sx-fg-secondary)]">
+                                  {member.domain}
+                                </span>
+                                <ArrowUpRight
+                                  className="w-4 h-4 text-[var(--sx-muted)] group-hover:text-[var(--sx-foss)] transition-colors"
+                                  aria-hidden="true"
+                                />
+                              </div>
                             </div>
                           </button>
                         );

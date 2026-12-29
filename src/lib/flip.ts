@@ -9,12 +9,19 @@ export interface FlipSnapshot {
   rects: Map<string, DOMRect>;
 }
 
-export function captureFlipSnapshot(container: HTMLElement | null): FlipSnapshot {
+export function captureFlipSnapshot(
+  container: HTMLElement | null,
+  selector = '[data-flip-id]',
+): FlipSnapshot {
   const rects = new Map<string, DOMRect>();
   if (!container) return { rects };
-  const nodes = container.querySelectorAll<HTMLElement>('[data-flip-id]');
+  const attrKey = selector.match(/data-([a-z-]+)/i)?.[1];
+  const datasetKey = attrKey
+    ? attrKey.replace(/-([a-z])/g, (_, ch: string) => ch.toUpperCase())
+    : 'flipId';
+  const nodes = container.querySelectorAll<HTMLElement>(selector);
   nodes.forEach((node) => {
-    const id = node.dataset.flipId;
+    const id = node.dataset[datasetKey];
     if (!id) return;
     const rect = node.getBoundingClientRect();
     // Skip hidden/collapsed elements
@@ -27,7 +34,14 @@ export function captureFlipSnapshot(container: HTMLElement | null): FlipSnapshot
 export function playFlipAnimation(
   container: HTMLElement | null,
   snapshot: FlipSnapshot,
-  options: { duration?: number; easing?: string; stagger?: number } = {},
+  options: {
+    duration?: number;
+    easing?: string;
+    stagger?: number;
+    maxDelay?: number;
+    selector?: string;
+    fill?: FillMode;
+  } = {},
 ): void {
   if (!container || snapshot.rects.size === 0) return;
   if (
@@ -41,13 +55,21 @@ export function playFlipAnimation(
     duration = 560,
     easing = 'cubic-bezier(0.22, 1, 0.36, 1)',
     stagger = 14,
+    maxDelay = 180,
+    selector = '[data-flip-id]',
+    fill = 'both',
   } = options;
 
-  const nodes = container.querySelectorAll<HTMLElement>('[data-flip-id]');
+  const attrKey = selector.match(/data-([a-z-]+)/i)?.[1];
+  const datasetKey = attrKey
+    ? attrKey.replace(/-([a-z])/g, (_, ch: string) => ch.toUpperCase())
+    : 'flipId';
+
+  const nodes = container.querySelectorAll<HTMLElement>(selector);
   let animatedIdx = 0;
 
   nodes.forEach((node) => {
-    const id = node.dataset.flipId;
+    const id = node.dataset[datasetKey];
     if (!id) return;
     const first = snapshot.rects.get(id);
     if (!first) return;
@@ -69,11 +91,18 @@ export function playFlipAnimation(
       return;
     }
 
-    const delay = Math.min(animatedIdx * stagger, 180);
+    const delay = Math.min(animatedIdx * stagger, maxDelay);
     animatedIdx++;
 
+    // Cancel any prior in-flight FLIP animation on this node so rapid toggles stay crisp
+    node.getAnimations?.().forEach((anim) => {
+      if ((anim as Animation & { id?: string }).id === 'sx-flip') {
+        anim.cancel();
+      }
+    });
+
     // Use Web Animations API so inline styles & CSS hover transforms remain untouched
-    node.animate(
+    const anim = node.animate(
       [
         {
           transformOrigin: 'top left',
@@ -88,8 +117,9 @@ export function playFlipAnimation(
         duration,
         delay,
         easing,
-        fill: 'both',
+        fill,
       },
     );
+    anim.id = 'sx-flip';
   });
 }
