@@ -934,6 +934,16 @@ section[id] {
   scroll-margin-top: 84px;
 }
 
+/* Repo Graph animated commit-stream pulse */
+@keyframes sx-graph-dash {
+  to {
+    stroke-dashoffset: -56;
+  }
+}
+.sx-graph-pulse {
+  animation: sx-graph-dash 1.8s linear infinite;
+}
+
 /* Reduced motion compliance */
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -964,6 +974,7 @@ section[id] {
   .sx-line-to-timeline,
   .sx-tile-resolve,
   .sx-hero-rule,
+  .sx-graph-pulse,
   .sx-ap-enter .sx-ap-enter-logo,
   .sx-ap-enter .sx-ap-enter-left-inner,
   .sx-ap-enter .sx-ap-enter-left-outer,

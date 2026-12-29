@@ -3,7 +3,8 @@ import { ArrowLeft, ArrowUpRight, Calendar, ChevronLeft, ChevronRight, User } fr
 import { Container } from '../ui/Container';
 import { EditorialVisual } from '../ui/EditorialVisual';
 import { RevealOnScroll } from '../ui/MotionPrimitives';
-import { Button } from '../ui/Button';
+import { PixelButton, PixelLink } from '../ui/PixelButton';
+import { LiveCodeSandbox } from './LiveCodeSandbox';
 import {
   getProjectBySlug,
   getProjects,
@@ -44,10 +45,10 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug }) =>
             browse active Sceptix repositories.
           </p>
           <div className="mt-8">
-            <Button onClick={() => navigate('/projects')}>
+            <PixelButton variant="primary" size="md" onClick={() => navigate('/projects')}>
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               Back to The Repo
-            </Button>
+            </PixelButton>
           </div>
         </Container>
       </div>
@@ -111,25 +112,27 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug }) =>
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-3">
-                <a
+                <PixelLink
                   href={project.repoUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-2 min-h-[46px] px-6 text-sm font-medium bg-[var(--sx-fg)] text-[var(--sx-bg)] hover:bg-[var(--sx-foss)] hover:text-black transition-colors"
+                  variant="primary"
+                  size="lg"
                 >
                   View Repository
                   <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-                </a>
+                </PixelLink>
                 {project.demoUrl && (
-                  <a
+                  <PixelLink
                     href={project.demoUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-2 min-h-[46px] px-6 text-sm font-medium border border-[var(--sx-border-strong)] text-[var(--sx-fg)] hover:border-[var(--sx-fg)] transition-colors"
+                    variant="secondary"
+                    size="lg"
                   >
                     Live site
                     <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-                  </a>
+                  </PixelLink>
                 )}
               </div>
             </RevealOnScroll>
@@ -377,6 +380,24 @@ export const ProjectDetailPage: React.FC<ProjectDetailPageProps> = ({ slug }) =>
               </div>
             )}
           </div>
+        </div>
+
+        {/* Interactive Live Code Sandbox */}
+        <div className="py-14 border-b border-[var(--sx-border)]">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+            <div>
+              <p className="font-mono-tech text-[11px] uppercase tracking-[0.18em] text-[var(--sx-foss)] mb-2">
+                Interactive Config Sandbox
+              </p>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.03em] text-[var(--sx-fg)]">
+                Edit &amp; Simulate Architecture
+              </h2>
+            </div>
+            <span className="font-mono-tech text-xs text-[var(--sx-muted)]">
+              Zero-eval local JSON simulation · tweak gridDensity or accentMode
+            </span>
+          </div>
+          <LiveCodeSandbox project={project} />
         </div>
 
         {/* Next repositories */}

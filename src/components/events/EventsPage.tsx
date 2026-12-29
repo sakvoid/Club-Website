@@ -1,16 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { ArrowUpRight, MapPin, Minus, Plus, Search, Sparkles, X } from 'lucide-react';
+import { CalendarPlus, Check, Minus, MapPin, Plus, Search, Sparkles, X } from 'lucide-react';
 import { Container } from '../ui/Container';
 import { EditorialVisual } from '../ui/EditorialVisual';
 import { RevealOnScroll } from '../ui/MotionPrimitives';
 import { EventFilmstrip } from './EventFilmstrip';
+import { EventRsvpModal } from './EventRsvpModal';
 import {
   getEventCategories,
   getEvents,
   getRelatedMembersForEvent,
   getRelatedProjectsForEvent,
 } from '../../lib/data';
+import { loadSavedRsvps, persistSavedRsvps } from '../../lib/eventCalendar';
+import type { EventRsvpRecord } from '../../lib/eventCalendar';
 import { filterEvents } from '../../lib/motion';
 import { useRouter } from '../layout/RouterContext';
 import type { ClubEvent } from '../../lib/types';
@@ -126,13 +128,15 @@ export const EventsPage: React.FC = () => {
     return new URLSearchParams(window.location.search).get('event') || null;
   });
   const [shatterActive, setShatterActive] = useState(false);
+  const [savedRsvps, setSavedRsvps] = useState<Record<string, EventRsvpRecord>>(() =>
+    loadSavedRsvps(),
+  );
 
   const spineWrapperRef = useRef<HTMLDivElement | null>(null);
   const spineBeamRef = useRef<HTMLDivElement | null>(null);
   const itemRefs = useRef<Record<string, HTMLElement | null>>({});
   const eraRefs = useRef<Record<string, HTMLElement | null>>({});
   const savedScrollRef = useRef(0);
-  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const filtered = useMemo(
     () => filterEvents(events, timing, category, query),
@@ -217,19 +221,22 @@ export const EventsPage: React.FC = () => {
     });
   };
 
-  useEffect(() => {
-    if (!modalEvent) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeModal();
-    };
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = prev;
-      window.removeEventListener('keydown', onKey);
-    };
-  });
+  const handleSaveRsvp = (record: EventRsvpRecord) => {
+    setSavedRsvps((prev) => {
+      const next = { ...prev, [record.eventId]: record };
+      persistSavedRsvps(next);
+      return next;
+    });
+  };
+
+  const handleRemoveRsvp = (eventId: string) => {
+    setSavedRsvps((prev) => {
+      const next = { ...prev };
+      delete next[eventId];
+      persistSavedRsvps(next);
+      return next;
+    });
+  };
 
   const relatedProjects = modalEvent ? getRelatedProjectsForEvent(modalEvent) : [];
   const relatedPeople = modalEvent ? getRelatedMembersForEvent(modalEvent) : [];
@@ -254,7 +261,7 @@ export const EventsPage: React.FC = () => {
         {/* Monumental Header + Timing Toggle */}
         <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-[var(--sx-border)]">
           <div>
-            <p className="font-mono-tech text-xs text-[var(--sx-foss)] mb-3">
+            <p className="font-mono-tech text-[11px] uppercase tracking-[0.18em] text-[var(--sx-foss)] mb-3">
               The Time Machine · Since 2023
             </p>
             <h1 className="font-display text-[clamp(3rem,9vw,7.4rem)] font-bold tracking-[-0.052em] leading-[0.86] text-[var(--sx-fg)]">
@@ -459,19 +466,27 @@ export const EventsPage: React.FC = () => {
                                 itemRefs.current[ev.id] = el;
                               }}
                               data-event-id={ev.id}
-                              className={`group relative border transition-colors duration-500 overflow-hidden bg-[var(--sx-bg)]/92 ${
+                              data-event-card="true"
+                              onClick={(e) => {
+                                const target = e.target as HTMLElement | null;
+                                if (target?.closest('button, a, input, textarea, [data-no-card-open]')) {
+                                  return;
+                                }
+                                openPosterToReality(ev);
+                              }}
+                              className={`group relative border transition-colors duration-500 overflow-hidden bg-[var(--sx-bg)]/92 cursor-pointer ${
                                 isUpcoming
                                   ? 'border-[var(--sx-foss)]'
                                   : 'border-[var(--sx-border)] hover:border-[var(--sx-border-strong)]'
                               }`}
                             >
                               <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-                                {/* Poster / Photo Plate (click opens Poster-to-Reality modal) */}
+                                {/* Poster / Photo Plate (click opens RSVP & Calendar Export modal) */}
                                 <button
                                   type="button"
                                   data-cursor="OPEN"
                                   onClick={() => openPosterToReality(ev)}
-                                  aria-label={`Open memories and details for ${ev.title}`}
+                                  aria-label={`Open RSVP and details for ${ev.title}`}
                                   className="lg:col-span-5 relative sx-poster-sheen aspect-[16/10] bg-[#06080c] border-b lg:border-b-0 lg:border-r border-[var(--sx-border)] overflow-hidden cursor-pointer block w-full text-left"
                                 >
                                   {hasPhoto ? (
@@ -532,6 +547,15 @@ export const EventsPage: React.FC = () => {
                                           {ev.category}
                                         </span>
                                         {isUpcoming && <CountdownBadge dateISO={ev.dateISO} />}
+                                        {savedRsvps[ev.id] && (
+                                          <span
+                                            data-testid={`card-rsvp-badge-${ev.id}`}
+                                            className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.12em] text-[var(--sx-foss)] border border-[var(--sx-foss)]/60 px-2 py-0.5 whitespace-nowrap"
+                                          >
+                                            <Check className="w-3 h-3" aria-hidden="true" />
+                                            {savedRsvps[ev.id].mode === 'rsvp' ? "RSVP'd" : 'Notified'}
+                                          </span>
+                                        )}
                                       </div>
                                       <span className="text-[var(--sx-muted)]">{ev.displayDate}</span>
                                     </div>
@@ -561,8 +585,18 @@ export const EventsPage: React.FC = () => {
                                         onClick={() => openPosterToReality(ev)}
                                         className="sx-btn sx-btn-primary min-h-[44px] sm:min-h-[38px] px-4 text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
                                       >
-                                        <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                                        {evGallery.length > 1 ? 'Memories' : 'Open event'}
+                                        {isUpcoming ? (
+                                          <CalendarPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                                        ) : (
+                                          <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                                        )}
+                                        {savedRsvps[ev.id]
+                                          ? 'View pass'
+                                          : isUpcoming
+                                            ? 'RSVP & Calendar'
+                                            : evGallery.length > 1
+                                              ? 'Memories'
+                                              : 'RSVP / Export'}
                                       </button>
                                       <button
                                         type="button"
@@ -610,196 +644,28 @@ export const EventsPage: React.FC = () => {
         )}
       </Container>
 
-      {/* Poster-to-Reality Transformation Modal with Connected Projects & Organisers */}
-      {modalEvent &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="event-modal-title"
-            onClick={closeModal}
-            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/90 sx-backdrop-in"
-          >
-            <div
-              key={modalEvent.id}
-              onClick={(e) => e.stopPropagation()}
-              onTouchStart={(e) => {
-                const t = e.touches[0];
-                if (t) touchStartRef.current = { x: t.clientX, y: t.clientY };
-              }}
-              onTouchEnd={(e) => {
-                const s = touchStartRef.current;
-                const t = e.changedTouches[0];
-                touchStartRef.current = null;
-                if (!s || !t) return;
-                if (t.clientY - s.y > 90 && Math.abs(t.clientY - s.y) > Math.abs(t.clientX - s.x)) {
-                  closeModal();
-                }
-              }}
-              className="relative w-full sm:max-w-3xl max-h-[92dvh] overflow-y-auto border border-[var(--sx-border-strong)] bg-[var(--sx-bg)] text-[var(--sx-fg)] p-5 sm:p-9 sx-modal-in"
-            >
-              {/* Animated rectangular Poster-to-Reality fragment grid on open */}
-              {shatterActive && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 z-30 grid grid-cols-4 grid-rows-3"
-                >
-                  {Array.from({ length: 12 }).map((_, idx) => {
-                    const col = (idx % 4) - 1.5;
-                    const row = Math.floor(idx / 4) - 1;
-                    return (
-                      <div
-                        key={idx}
-                        className="bg-[var(--sx-fg)] border border-[var(--sx-foss)]/35 sx-tile-resolve"
-                        style={{
-                          animationDelay: `${idx * 28}ms`,
-                          ['--tx' as string]: `${col * 28}px`,
-                          ['--ty' as string]: `${row * 22}px`,
-                        }}
-                      />
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* Mobile grab handle */}
-              <div
-                aria-hidden="true"
-                className="sm:hidden w-12 h-1 bg-[var(--sx-border-strong)] rounded-full mx-auto mb-4"
-              />
-
-              <div className="flex items-start justify-between gap-4 pb-5 border-b border-[var(--sx-border)]">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2 font-mono-tech text-[11px] mb-2">
-                    <span className="text-[var(--sx-foss)]">{modalEvent.timing.toUpperCase()}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="text-[var(--sx-muted)]">{modalEvent.category}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="text-[var(--sx-muted)]">{modalEvent.displayDate}</span>
-                  </div>
-                  <h2
-                    id="event-modal-title"
-                    className="font-display text-[clamp(1.75rem,4vw,2.9rem)] font-bold tracking-[-0.04em] leading-[0.98]"
-                  >
-                    {modalEvent.title}
-                  </h2>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={closeModal}
-                  aria-label="Close event dialog"
-                  className="w-11 h-11 sm:w-9 sm:h-9 border border-[var(--sx-border-strong)] inline-flex items-center justify-center hover:border-[var(--sx-foss)] hover:text-[var(--sx-foss)] cursor-pointer shrink-0"
-                >
-                  <X className="w-4 h-4" aria-hidden="true" />
-                </button>
-              </div>
-
-              <div className="mt-6 space-y-6">
-                {modalGallery.length > 0 ? (
-                  <EventFilmstrip images={modalGallery} title={modalEvent.title} />
-                ) : (
-                  <div className="aspect-[16/9] border border-[var(--sx-border)] overflow-hidden">
-                    <EditorialVisual
-                      pattern={modalEvent.visualPattern}
-                      label={modalEvent.displayDate}
-                      code={modalEvent.category}
-                      className="w-full h-full border-0"
-                    />
-                  </div>
-                )}
-
-                <p className="text-sm sm:text-[15px] leading-[1.7] text-[var(--sx-fg-secondary)]">
-                  {modalEvent.description}
-                </p>
-
-                <div className="flex flex-wrap gap-2 font-mono-tech text-[10px]">
-                  {modalEvent.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="px-2.5 py-1 border border-[var(--sx-border)] text-[var(--sx-fg)]"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-
-                {/* Ecosystem links: Related Projects & Organisers */}
-                {(relatedProjects.length > 0 || relatedPeople.length > 0) && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-5 border-t border-[var(--sx-border)]">
-                    {relatedProjects.length > 0 && (
-                      <div>
-                        <p className="font-mono-tech text-[10px] uppercase tracking-[0.2em] text-[var(--sx-foss)] mb-3">
-                          Built for this event
-                        </p>
-                        <div className="space-y-2">
-                          {relatedProjects.map((proj) => (
-                            <button
-                              key={proj.id}
-                              type="button"
-                              onClick={() => {
-                                closeModal();
-                                navigate(`/projects/${proj.slug}`);
-                              }}
-                              className="w-full text-left flex items-center justify-between gap-2 py-1.5 text-sm font-medium text-[var(--sx-fg)] hover:text-[var(--sx-foss)] transition-colors cursor-pointer"
-                            >
-                              <span className="truncate">{proj.name}</span>
-                              <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {relatedPeople.length > 0 && (
-                      <div>
-                        <p className="font-mono-tech text-[10px] uppercase tracking-[0.2em] text-[var(--sx-foss)] mb-3">
-                          Council &amp; Leads
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {relatedPeople.map((person) => (
-                            <button
-                              key={person.id}
-                              type="button"
-                              onClick={() => {
-                                closeModal();
-                                navigate(`/members?member=${person.id}`);
-                              }}
-                              className="min-h-[38px] px-3 border border-[var(--sx-border)] hover:border-[var(--sx-foss)] hover:text-[var(--sx-foss)] text-xs font-mono-tech transition-colors cursor-pointer"
-                            >
-                              {person.displayName}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {(modalEvent.registrationUrl ?? modalEvent.relatedRepoUrl) && (
-                  <div className="pt-4 border-t border-[var(--sx-border)] flex flex-wrap gap-3">
-                    <a
-                      href={modalEvent.registrationUrl ?? modalEvent.relatedRepoUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="sx-btn sx-btn-primary min-h-[44px] px-5 text-xs font-medium inline-flex items-center gap-2"
-                    >
-                      {modalEvent.registrationUrl
-                        ? modalEvent.registrationLabel ?? 'Explore event'
-                        : 'Source repository'}
-                      <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-                    </a>
-                  </div>
-                )}
-              </div>
-              <p className="sm:hidden mt-5 text-center font-mono-tech text-[10px] text-[var(--sx-muted)]">
-                Swipe down to return to timeline
-              </p>
-            </div>
-          </div>,
-          document.body,
-        )}
+      {/* Interactive RSVP & Calendar Export Modal */}
+      {modalEvent && (
+        <EventRsvpModal
+          event={modalEvent}
+          gallery={modalGallery}
+          relatedProjects={relatedProjects}
+          relatedPeople={relatedPeople}
+          shatterActive={shatterActive}
+          savedRsvp={savedRsvps[modalEvent.id] ?? null}
+          onSaveRsvp={handleSaveRsvp}
+          onRemoveRsvp={handleRemoveRsvp}
+          onClose={closeModal}
+          onNavigateProject={(slug) => {
+            closeModal();
+            navigate(`/projects/${slug}`);
+          }}
+          onNavigateMember={(memberId) => {
+            closeModal();
+            navigate(`/members?member=${memberId}`);
+          }}
+        />
+      )}
     </div>
   );
 };

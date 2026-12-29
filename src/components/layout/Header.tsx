@@ -5,7 +5,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { ArrowUpRight, Moon, Sun } from 'lucide-react';
+import { ArrowUpRight, Moon, Search, Sun } from 'lucide-react';
 import { useRouter } from './RouterContext';
 import { useTheme } from './ThemeContext';
 import { clamp, computeHeaderVisibility, lerp } from '../../lib/motion';
@@ -31,6 +31,8 @@ interface HeaderProps {
   visibleAfterIntro: boolean;
   /** Independently toggle the subtle Design 04 Horizon hairline curve beneath the nav group. */
   enableHorizon?: boolean;
+  onOpenPalette?: () => void;
+  onOpenJoin?: () => void;
 }
 
 interface MagneticNavLinkProps {
@@ -325,6 +327,8 @@ const HorizonLine: React.FC<HorizonLineProps> = ({ width, targetX, activeX, enga
 export const Header: React.FC<HeaderProps> = ({
   visibleAfterIntro,
   enableHorizon = true,
+  onOpenPalette,
+  onOpenJoin,
 }) => {
   const { pathname, navigate } = useRouter();
   const { theme, toggleTheme } = useTheme();
@@ -850,8 +854,21 @@ export const Header: React.FC<HeaderProps> = ({
               ))}
             </nav>
 
-            {/* Independent Far-Right Utility Group: Minimal Theme Toggle + Join ↗ */}
-            <div className="flex items-center gap-3 lg:gap-5 shrink-0 sx-ap-enter-util">
+            {/* Independent Far-Right Utility Group: Minimal Search (Cmd+K), Theme Toggle + Join */}
+            <div className="flex items-center gap-2.5 lg:gap-4 shrink-0 sx-ap-enter-util">
+              {onOpenPalette && (
+                <button
+                  type="button"
+                  onClick={onOpenPalette}
+                  aria-label="Open command palette search (Cmd+K)"
+                  data-testid="palette-trigger-desktop"
+                  title="Search (⌘K)"
+                  className="relative inline-flex items-center justify-center w-9 h-9 text-[var(--sx-fg)]/75 hover:text-[var(--sx-foss)] transition-colors duration-250 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sx-foss)] rounded-full"
+                >
+                  <Search className="w-[16px] h-[16px]" aria-hidden="true" />
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={handleThemeClick}
@@ -879,18 +896,33 @@ export const Header: React.FC<HeaderProps> = ({
                 </span>
               </button>
 
-              <a
-                href={CLUB_INFO.allianceUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="group inline-flex items-center gap-1 py-1.5 text-[14px] lg:text-[15px] font-medium text-[var(--sx-fg)] hover:text-[var(--sx-foss)] transition-colors duration-200 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sx-foss)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--sx-bg)]"
-              >
-                <span>Join</span>
-                <ArrowUpRight
-                  className="w-3.5 h-3.5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[2px] group-hover:-translate-y-[2px]"
-                  aria-hidden="true"
-                />
-              </a>
+              {onOpenJoin ? (
+                <button
+                  type="button"
+                  onClick={onOpenJoin}
+                  data-testid="join-trigger-desktop"
+                  className="group inline-flex items-center gap-1 py-1.5 text-[14px] lg:text-[15px] font-medium text-[var(--sx-fg)] hover:text-[var(--sx-foss)] transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sx-foss)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--sx-bg)]"
+                >
+                  <span>Join</span>
+                  <ArrowUpRight
+                    className="w-3.5 h-3.5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[2px] group-hover:-translate-y-[2px]"
+                    aria-hidden="true"
+                  />
+                </button>
+              ) : (
+                <a
+                  href={CLUB_INFO.allianceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="group inline-flex items-center gap-1 py-1.5 text-[14px] lg:text-[15px] font-medium text-[var(--sx-fg)] hover:text-[var(--sx-foss)] transition-colors duration-200 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sx-foss)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--sx-bg)]"
+                >
+                  <span>Join</span>
+                  <ArrowUpRight
+                    className="w-3.5 h-3.5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[2px] group-hover:-translate-y-[2px]"
+                    aria-hidden="true"
+                  />
+                </a>
+              )}
             </div>
           </div>
 
@@ -981,16 +1013,28 @@ export const Header: React.FC<HeaderProps> = ({
             />
           </div>
 
-          {/* Right: Join ↗ */}
-          <a
-            href={CLUB_INFO.allianceUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="justify-self-end inline-flex items-center justify-end gap-1 min-h-[44px] min-w-[44px] pl-2 text-[14px] font-medium text-[var(--sx-fg)] hover:text-[var(--sx-foss)] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sx-foss)]"
-          >
-            <span>Join</span>
-            <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          </a>
+          {/* Right: Join */}
+          {onOpenJoin ? (
+            <button
+              type="button"
+              onClick={onOpenJoin}
+              data-testid="join-trigger-mobile"
+              className="justify-self-end inline-flex items-center justify-end gap-1 min-h-[44px] min-w-[44px] pl-2 text-[14px] font-medium text-[var(--sx-fg)] hover:text-[var(--sx-foss)] transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sx-foss)]"
+            >
+              <span>Join</span>
+              <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            </button>
+          ) : (
+            <a
+              href={CLUB_INFO.allianceUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="justify-self-end inline-flex items-center justify-end gap-1 min-h-[44px] min-w-[44px] pl-2 text-[14px] font-medium text-[var(--sx-fg)] hover:text-[var(--sx-foss)] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sx-foss)]"
+            >
+              <span>Join</span>
+              <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            </a>
+          )}
         </div>
       </header>
 
@@ -1076,16 +1120,27 @@ export const Header: React.FC<HeaderProps> = ({
           }}
           className="pt-5 border-t border-[var(--sx-border)] flex flex-col gap-5"
         >
-          <div className="flex items-center justify-between">
-            <span className="font-mono-tech text-[11px] uppercase tracking-[0.18em] text-[var(--sx-muted)]">
-              Appearance
-            </span>
+          <div className="flex items-center justify-between gap-2">
+            {onOpenPalette && (
+              <button
+                type="button"
+                onClick={() => {
+                  closeMenu(true);
+                  onOpenPalette();
+                }}
+                tabIndex={menuOpen ? 0 : -1}
+                className="inline-flex items-center gap-2 min-h-[44px] px-3 text-sm font-medium text-[var(--sx-fg)] border border-[var(--sx-border-strong)] cursor-pointer hover:border-[var(--sx-foss)] transition-colors"
+              >
+                <Search className="w-4 h-4 text-[var(--sx-foss)]" aria-hidden="true" />
+                <span>Search</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={handleThemeClick}
               tabIndex={menuOpen ? 0 : -1}
               data-testid="theme-toggle-mobile"
-              className="inline-flex items-center gap-2.5 min-h-[44px] px-3 text-sm font-medium text-[var(--sx-fg)] border border-[var(--sx-border-strong)] cursor-pointer hover:border-[var(--sx-foss)] transition-colors"
+              className="inline-flex items-center gap-2.5 min-h-[44px] px-3 text-sm font-medium text-[var(--sx-fg)] border border-[var(--sx-border-strong)] cursor-pointer hover:border-[var(--sx-foss)] transition-colors ml-auto"
             >
               {theme === 'dark' ? (
                 <>

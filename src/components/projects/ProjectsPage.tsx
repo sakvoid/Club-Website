@@ -5,7 +5,9 @@ import { Container } from '../ui/Container';
 import { EditorialVisual } from '../ui/EditorialVisual';
 import { RevealOnScroll } from '../ui/MotionPrimitives';
 import { CodeToProduct } from './CodeToProduct';
+import { LiveCodeSandbox } from './LiveCodeSandbox';
 import { ProjectGraph } from './ProjectGraph';
+import { PixelButton, PixelLink } from '../ui/PixelButton';
 import {
   getProjectCategories,
   getProjects,
@@ -34,8 +36,14 @@ export const ProjectsPage: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
-  const [viewMode, setViewMode] = useState<ProjectViewMode>('gallery');
+  const [viewMode, setViewMode] = useState<ProjectViewMode>(() => {
+    if (typeof window === 'undefined') return 'gallery';
+    const v = new URLSearchParams(window.location.search).get('view');
+    if (v === 'index' || v === 'graph' || v === 'gallery') return v;
+    return 'gallery';
+  });
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [sandboxOpenId, setSandboxOpenId] = useState<string | null>(null);
   const [failedPreview, setFailedPreview] = useState<Record<string, boolean>>({});
 
   // Desktop cursor-following floating preview state for Index mode
@@ -144,10 +152,10 @@ export const ProjectsPage: React.FC = () => {
         {/* Monumental Typographic Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-[var(--sx-border)]">
           <div>
-            <p className="font-mono-tech text-xs text-[var(--sx-foss)] mb-3">
+            <p className="font-mono-tech text-[11px] uppercase tracking-[0.18em] text-[var(--sx-foss)] mb-3">
               Open Source Archive · github.com/sceptix-club
             </p>
-            <h1 className="font-display text-[clamp(3.2rem,9vw,7.4rem)] font-bold tracking-[-0.052em] leading-[0.86] text-[var(--sx-fg)]">
+            <h1 className="font-display text-[clamp(3rem,9vw,7.4rem)] font-bold tracking-[-0.052em] leading-[0.86] text-[var(--sx-fg)]">
               The Repo
             </h1>
           </div>
@@ -264,16 +272,17 @@ export const ProjectsPage: React.FC = () => {
         {filtered.length === 0 ? (
           <div className="py-24 text-center border-b border-[var(--sx-border)]">
             <p className="font-display text-2xl text-[var(--sx-fg)]">No matching repos.</p>
-            <button
-              type="button"
+            <PixelButton
+              variant="secondary"
+              size="md"
+              className="mt-6"
               onClick={() => {
                 setSelectedCategory('All');
                 setQuery('');
               }}
-              className="sx-btn sx-btn-secondary mt-6 min-h-[44px] px-5 text-xs font-mono-tech cursor-pointer"
             >
               Reset filters
-            </button>
+            </PixelButton>
           </div>
         ) : (
           <div ref={stageRef}>
@@ -392,21 +401,21 @@ export const ProjectsPage: React.FC = () => {
 
                             {/* Direct In-Place Actions */}
                             <div className="pt-5 border-t border-[var(--sx-border)] flex flex-wrap items-center gap-3">
-                              <button
-                                type="button"
+                              <PixelButton
+                                variant="primary"
+                                size="md"
                                 onClick={() => openCaseStudy(project.slug)}
                                 data-cursor="OPEN"
-                                className="sx-btn sx-btn-primary min-h-[44px] px-4.5 text-xs font-medium inline-flex items-center gap-2 cursor-pointer"
                               >
                                 Case study
                                 <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-                              </button>
+                              </PixelButton>
 
-                              <button
-                                type="button"
+                              <PixelButton
+                                variant="secondary"
+                                size="md"
                                 onClick={() => toggleExpand(project.id)}
                                 aria-expanded={isExpanded}
-                                className="sx-btn sx-btn-secondary min-h-[44px] px-4 text-xs font-mono-tech inline-flex items-center gap-1.5 cursor-pointer"
                               >
                                 {isExpanded ? 'Hide brief' : 'Quick brief'}
                                 {isExpanded ? (
@@ -414,7 +423,21 @@ export const ProjectsPage: React.FC = () => {
                                 ) : (
                                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                                 )}
-                              </button>
+                              </PixelButton>
+
+                              <PixelButton
+                                variant={sandboxOpenId === project.id ? 'foss' : 'ghost'}
+                                size="md"
+                                onClick={() => {
+                                  const opening = sandboxOpenId !== project.id;
+                                  setSandboxOpenId(opening ? project.id : null);
+                                  if (opening && expandedId !== project.id) setExpandedId(project.id);
+                                }}
+                                aria-expanded={sandboxOpenId === project.id}
+                                data-testid={`project-sandbox-toggle-${project.slug}`}
+                              >
+                                {sandboxOpenId === project.id ? 'Close sandbox' : 'Sandbox'}
+                              </PixelButton>
                             </div>
                           </div>
                         </div>
@@ -506,6 +529,12 @@ export const ProjectsPage: React.FC = () => {
                                   </div>
                                 )}
                               </div>
+
+                              {sandboxOpenId === project.id && (
+                                <div className="md:col-span-12 pt-4 border-t border-[var(--sx-border)]">
+                                  <LiveCodeSandbox project={project} />
+                                </div>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -635,23 +664,24 @@ export const ProjectsPage: React.FC = () => {
                                 </div>
                               )}
                               <div className="flex flex-wrap items-center gap-3 pt-2">
-                                <button
-                                  type="button"
+                                <PixelButton
+                                  variant="primary"
+                                  size="md"
                                   onClick={() => openCaseStudy(project.slug)}
-                                  className="sx-btn sx-btn-primary min-h-[44px] px-4 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                                 >
                                   Case study
                                   <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-                                </button>
-                                <a
+                                </PixelButton>
+                                <PixelLink
                                   href={project.repoUrl}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="sx-btn sx-btn-secondary min-h-[44px] px-4 text-xs font-mono-tech inline-flex items-center gap-1.5"
+                                  variant="secondary"
+                                  size="md"
                                 >
                                   GitHub
                                   <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-                                </a>
+                                </PixelLink>
                               </div>
                             </div>
                           </div>

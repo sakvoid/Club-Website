@@ -2,24 +2,33 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { createPortal } from 'react-dom';
 import {
   ArrowUpRight,
+  Check,
   ChevronLeft,
   ChevronRight,
+  Copy,
   Github,
   Linkedin,
   Search,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { Container } from '../ui/Container';
 import { RevealOnScroll } from '../ui/MotionPrimitives';
+import { PixelButton, PixelLink } from '../ui/PixelButton';
 import { MemberCard } from './MemberCard';
-import { AsciiPortrait } from './AsciiPortrait';
+import { MemberSpotlightModal } from './MemberSpotlightModal';
+import { AsciiPortrait, type AsciiGlyphMode } from './AsciiPortrait';
 import {
   getMemberGroups,
   getMembers,
   getRelatedEventsForMember,
   getRelatedProjectsForMember,
 } from '../../lib/data';
-import { filterMembers } from '../../lib/motion';
+import {
+  extractSkillTags,
+  filterMembersByFacets,
+  getCoreContributors,
+} from '../../lib/memberSpotlight';
 import { captureFlipSnapshot, playFlipAnimation, type FlipSnapshot } from '../../lib/flip';
 import { useRouter } from '../layout/RouterContext';
 import type { Member, MemberGroup } from '../../lib/types';
@@ -45,6 +54,21 @@ export const MembersPage: React.FC = () => {
   const groups = getMemberGroups();
 
   const [activeGroup, setActiveGroup] = useState<string>('All');
+  const [activeDomain, setActiveDomain] = useState<string>('All');
+  const [selectedSkills, setSelectedSkills] = useState<string[]>(() => {
+    if (typeof window === 'undefined') return [];
+    const s = new URLSearchParams(window.location.search).get('skill');
+    return s ? [s] : [];
+  });
+  const [skillsExpanded, setSkillsExpanded] = useState(false);
+  const [coreOnly, setCoreOnly] = useState(false);
+  const [spotlightId, setSpotlightId] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const p = new URLSearchParams(window.location.search).get('spotlight');
+    return p || null;
+  });
+  const [glyphMode, setGlyphMode] = useState<AsciiGlyphMode>('classic');
+  const [copiedLink, setCopiedLink] = useState(false);
   const [viewMode, setViewMode] = useState<'wall' | 'roster'>('wall');
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -61,10 +85,56 @@ export const MembersPage: React.FC = () => {
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const progressRef = useRef<HTMLDivElement | null>(null);
 
+  const coreContributors = useMemo(() => getCoreContributors(members), [members]);
+  const skillTags = useMemo(() => extractSkillTags(members), [members]);
+  const visibleSkillTags = skillsExpanded ? skillTags : skillTags.slice(0, 8);
+  const hiddenSkillCount = Math.max(0, skillTags.length - 8);
+
+  const domains = useMemo(() => {
+    const uniq = Array.from(new Set(members.map((m) => m.domain).filter(Boolean))).sort();
+    return ['All', ...uniq];
+  }, [members]);
+
   const filtered = useMemo(
-    () => filterMembers(members, activeGroup, query),
-    [members, activeGroup, query],
+    () =>
+      filterMembersByFacets(members, {
+        group: activeGroup,
+        domain: activeDomain,
+        skills: selectedSkills,
+        coreOnly,
+        query,
+      }),
+    [members, activeGroup, activeDomain, selectedSkills, coreOnly, query],
   );
+
+  const toggleSkill = (tag: string) => {
+    setSelectedSkills((prev) =>
+      prev.some((s) => s.toLowerCase() === tag.toLowerCase())
+        ? prev.filter((s) => s.toLowerCase() !== tag.toLowerCase())
+        : [...prev, tag],
+    );
+  };
+
+  const applySingleSkill = (tag: string) => {
+    setActiveGroup('All');
+    setActiveDomain('All');
+    setCoreOnly(false);
+    setSelectedSkills([tag]);
+    setSpotlightId(null);
+    setSelectedId(null);
+  };
+
+  const openSpotlight = (id?: string) => {
+    const target = id ?? coreContributors[0]?.id ?? null;
+    if (target) setSpotlightId(target);
+  };
+
+  const hasActiveFilters =
+    activeGroup !== 'All' ||
+    activeDomain !== 'All' ||
+    selectedSkills.length > 0 ||
+    coreOnly ||
+    Boolean(query.trim());
 
   const selectedIdx = selectedId ? filtered.findIndex((m) => m.id === selectedId) : -1;
   const selectedMember = selectedIdx >= 0 ? filtered[selectedIdx] : null;
@@ -181,10 +251,10 @@ export const MembersPage: React.FC = () => {
         {/* Monumental Typographic Header */}
         <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-[var(--sx-border)]">
           <div>
-            <p className="font-mono-tech text-xs text-[var(--sx-foss)] mb-3">
+            <p className="font-mono-tech text-[11px] uppercase tracking-[0.18em] text-[var(--sx-foss)] mb-3">
               People emerging from code · SJEC Mangaluru
             </p>
-            <h1 className="font-display text-[clamp(3rem,9vw,7.4rem)] font-bold tracking-[-0.052em] leading-[0.86] uppercase text-[var(--sx-fg)]">
+            <h1 className="font-display text-[clamp(3rem,9vw,7.4rem)] font-bold tracking-[-0.052em] leading-[0.86] text-[var(--sx-fg)]">
               The Team
             </h1>
           </div>
@@ -245,6 +315,61 @@ export const MembersPage: React.FC = () => {
       </div>
 
       <Container>
+        {/* Core Contributors Interactive Spotlight Rail */}
+        {coreContributors.length > 0 && (
+          <section
+            aria-label="Core contributors spotlight"
+            className="relative z-10 mt-8 p-4 sm:p-6 border border-[var(--sx-border-strong)] bg-[var(--sx-surface)]/40"
+          >
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="min-w-0">
+                <p className="font-mono-tech text-[10.5px] uppercase tracking-[0.18em] text-[var(--sx-foss)] flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                  Core Contributors · {String(coreContributors.length).padStart(2, '0')} Featured
+                </p>
+                <p className="mt-1 text-sm text-[var(--sx-fg-secondary)]">
+                  Explore council leads steering open-source repos, hackathons, and mentorship.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <PixelButton
+                  variant="foss"
+                  size="sm"
+                  data-testid="launch-spotlight-btn"
+                  onClick={() => openSpotlight()}
+                >
+                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                  Launch Spotlight
+                </PixelButton>
+              </div>
+            </div>
+
+            <div className="mt-4 pt-4 border-t border-[var(--sx-border)] flex items-center gap-2 overflow-x-auto no-scrollbar">
+              {coreContributors.map((lead) => (
+                <button
+                  key={lead.id}
+                  type="button"
+                  data-testid={`spotlight-chip-${lead.id}`}
+                  onClick={() => openSpotlight(lead.id)}
+                  className="group min-h-[44px] px-3 py-2 border border-[var(--sx-border)] hover:border-[var(--sx-foss)] bg-[var(--sx-bg)]/75 text-left inline-flex items-center gap-2.5 shrink-0 cursor-pointer transition-colors"
+                >
+                  <span className="w-7 h-7 border border-[var(--sx-border-strong)] group-hover:border-[var(--sx-foss)] font-mono-tech text-[10px] font-semibold inline-flex items-center justify-center text-[var(--sx-fg)] group-hover:text-[var(--sx-foss)] shrink-0 transition-colors">
+                    {lead.initials}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-display text-xs font-bold tracking-[-0.02em] text-[var(--sx-fg)] group-hover:text-[var(--sx-foss)] whitespace-nowrap transition-colors">
+                      {lead.displayName}
+                    </span>
+                    <span className="block font-mono-tech text-[10px] text-[var(--sx-muted)] whitespace-nowrap">
+                      {lead.role}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* Clean Non-Overlapping Filter Rail + Search */}
         <div className="relative z-10 py-5 border-b border-[var(--sx-border)] flex items-center justify-between gap-4">
           <div
@@ -316,21 +441,126 @@ export const MembersPage: React.FC = () => {
           )}
         </div>
 
+        {/* Subtle Domain Cross-Filter Rail */}
+        <div className="relative z-10 py-3 border-b border-[var(--sx-border)]/70 flex items-center gap-2 overflow-x-auto no-scrollbar font-mono-tech text-[10.5px]">
+          <span className="text-[var(--sx-muted)] uppercase tracking-[0.14em] pr-1 shrink-0">
+            Domain:
+          </span>
+          {domains.map((dom) => {
+            const active = activeDomain === dom;
+            return (
+              <button
+                key={dom}
+                type="button"
+                onClick={() => setActiveDomain(dom)}
+                aria-pressed={active}
+                className={`min-h-[30px] px-2.5 border shrink-0 whitespace-nowrap cursor-pointer transition-colors ${
+                  active
+                    ? 'border-[var(--sx-foss)] bg-[var(--sx-foss)]/12 text-[var(--sx-foss)] font-medium'
+                    : 'border-[var(--sx-border)] text-[var(--sx-muted)] hover:text-[var(--sx-fg)] hover:border-[var(--sx-border-strong)]'
+                }`}
+              >
+                {dom}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Multi-Select Skill Tag Filter Rail + Core Only Toggle */}
+        <div
+          className="relative z-10 py-3 border-b border-[var(--sx-border)]/70 flex flex-wrap items-center gap-2 font-mono-tech text-[10.5px]"
+          role="region"
+          aria-label="Filter members by skill tag"
+        >
+          <span className="text-[var(--sx-muted)] uppercase tracking-[0.14em] pr-1 shrink-0">
+            Skills:
+          </span>
+
+          <button
+            type="button"
+            data-testid="core-only-toggle"
+            onClick={() => setCoreOnly((prev) => !prev)}
+            aria-pressed={coreOnly}
+            className={`min-h-[30px] px-2.5 border shrink-0 whitespace-nowrap inline-flex items-center gap-1 cursor-pointer transition-colors ${
+              coreOnly
+                ? 'border-[var(--sx-foss)] bg-[var(--sx-foss)] text-[#050505] font-semibold'
+                : 'border-[var(--sx-border-strong)] text-[var(--sx-fg-secondary)] hover:border-[var(--sx-foss)] hover:text-[var(--sx-foss)]'
+            }`}
+          >
+            <Sparkles className="w-3 h-3" aria-hidden="true" />
+            Core Only
+          </button>
+
+          {visibleSkillTags.map(({ tag, count }) => {
+            const active = selectedSkills.some((s) => s.toLowerCase() === tag.toLowerCase());
+            return (
+              <button
+                key={tag}
+                type="button"
+                data-testid={`skill-tag-${tag}`}
+                onClick={() => toggleSkill(tag)}
+                aria-pressed={active}
+                className={`min-h-[30px] px-2.5 border shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  active
+                    ? 'border-[var(--sx-foss)] bg-[var(--sx-foss)]/12 text-[var(--sx-foss)] font-medium'
+                    : 'border-[var(--sx-border)] text-[var(--sx-muted)] hover:text-[var(--sx-fg)] hover:border-[var(--sx-border-strong)]'
+                }`}
+              >
+                <span>#{tag}</span>
+                <span className="opacity-65 text-[9.5px]">{count}</span>
+              </button>
+            );
+          })}
+
+          {hiddenSkillCount > 0 && (
+            <button
+              type="button"
+              data-testid="toggle-all-skills"
+              onClick={() => setSkillsExpanded((prev) => !prev)}
+              className="min-h-[30px] px-2 text-[var(--sx-muted)] hover:text-[var(--sx-foss)] underline underline-offset-4 cursor-pointer transition-colors shrink-0"
+            >
+              {skillsExpanded ? 'Show less' : `+${hiddenSkillCount} more`}
+            </button>
+          )}
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              data-testid="clear-member-filters"
+              onClick={() => {
+                setActiveGroup('All');
+                setActiveDomain('All');
+                setSelectedSkills([]);
+                setCoreOnly(false);
+                setQuery('');
+              }}
+              className="min-h-[30px] px-2 ml-auto text-[var(--sx-foss)] hover:underline underline-offset-4 inline-flex items-center gap-1 cursor-pointer shrink-0"
+            >
+              <X className="w-3 h-3" aria-hidden="true" />
+              Clear
+            </button>
+          )}
+        </div>
+
         {/* FLIP Container */}
         <div ref={stageRef} className="relative z-10">
           {filtered.length === 0 ? (
             <div className="py-24 text-center border-b border-[var(--sx-border)]">
               <p className="font-display text-2xl text-[var(--sx-fg)]">No matching people.</p>
-              <button
-                type="button"
+              <PixelButton
+                variant="secondary"
+                size="md"
+                className="mt-6"
                 onClick={() => {
                   setActiveGroup('All');
+                  setActiveDomain('All');
+                  setSelectedSkills([]);
+                  setCoreOnly(false);
                   setQuery('');
                 }}
-                className="sx-btn sx-btn-secondary mt-6 min-h-[44px] px-5 text-xs font-mono-tech cursor-pointer"
               >
                 Reset filters
-              </button>
+              </PixelButton>
             </div>
           ) : viewMode === 'wall' ? (
             /* Wall Mode: Mobile 2-col grid + Desktop staggered 3-col ASCII Portrait Wall */
@@ -369,6 +599,7 @@ export const MembersPage: React.FC = () => {
                           <MemberCard
                             member={member}
                             onSelect={(m) => openMember(m.id)}
+                            onSpotlight={(m) => openSpotlight(m.id)}
                             onHover={(m) => setHoveredId(m?.id ?? null)}
                             dimmed={Boolean(hoveredId && hoveredId !== member.id)}
                           />
@@ -523,15 +754,39 @@ export const MembersPage: React.FC = () => {
                 </button>
               </div>
 
-              {/* Identity + ASCII Portrait */}
+              {/* Identity + Interactive ASCII Portrait */}
               <div className="mt-6 grid grid-cols-12 gap-5 items-center">
-                <div className="col-span-4 sm:col-span-3 aspect-square border border-[var(--sx-bg)]/20 bg-[var(--sx-bg)]/10 overflow-hidden">
-                  <AsciiPortrait
-                    initials={activeModalMember.initials}
-                    seed={Number.parseInt(activeModalMember.index, 10) || 1}
-                    compact
-                    invertTheme
-                  />
+                <div className="col-span-4 sm:col-span-3 space-y-2">
+                  <div className="aspect-square border border-[var(--sx-bg)]/20 bg-[var(--sx-bg)]/10 overflow-hidden">
+                    <AsciiPortrait
+                      initials={activeModalMember.initials}
+                      seed={Number.parseInt(activeModalMember.index, 10) || 1}
+                      compact
+                      invertTheme
+                      glyphMode={glyphMode}
+                    />
+                  </div>
+                  <div
+                    className="grid grid-cols-3 gap-1 font-mono-tech text-[9px]"
+                    role="group"
+                    aria-label="ASCII portrait glyph style"
+                  >
+                    {(['classic', 'binary', 'blocks'] as const).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        data-testid={`ascii-mode-${mode}`}
+                        onClick={() => setGlyphMode(mode)}
+                        className={`py-1 uppercase border cursor-pointer transition-colors ${
+                          glyphMode === mode
+                            ? 'border-[var(--sx-foss)] bg-[var(--sx-foss)] text-[#050505] font-semibold'
+                            : 'border-[var(--sx-bg)]/25 text-[var(--sx-bg)]/70 hover:text-[var(--sx-bg)]'
+                        }`}
+                      >
+                        {mode === 'classic' ? 'ASC' : mode === 'binary' ? '01' : 'BLK'}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 <div className="col-span-8 sm:col-span-9">
                   <h2
@@ -545,12 +800,15 @@ export const MembersPage: React.FC = () => {
                   </p>
                   <div className="mt-3 flex flex-wrap gap-1.5 font-mono-tech text-[10px]">
                     {activeModalMember.focus.map((skill) => (
-                      <span
+                      <button
                         key={skill}
-                        className="px-2 py-0.5 border border-[var(--sx-bg)]/22 text-[var(--sx-bg)]/85"
+                        type="button"
+                        onClick={() => applySingleSkill(skill)}
+                        title={`Filter directory by #${skill}`}
+                        className="px-2 py-0.5 border border-[var(--sx-bg)]/22 text-[var(--sx-bg)]/85 hover:border-[var(--sx-foss)] hover:bg-[var(--sx-foss)] hover:text-[#050505] cursor-pointer transition-colors"
                       >
-                        {skill}
-                      </span>
+                        #{skill}
+                      </button>
                     ))}
                   </div>
                 </div>
@@ -623,31 +881,59 @@ export const MembersPage: React.FC = () => {
 
               {/* Footer Actions + Mobile Swipe Hint */}
               <div className="pt-5 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {activeModalMember.githubUrl && (
-                    <a
+                    <PixelLink
                       href={activeModalMember.githubUrl}
                       target="_blank"
                       rel="noreferrer"
+                      variant="foss"
+                      size="sm"
                       aria-label={`${activeModalMember.displayName} on GitHub`}
-                      className="min-h-[44px] sm:min-h-[38px] px-3.5 inline-flex items-center gap-2 border border-[var(--sx-bg)]/25 text-xs font-mono-tech hover:bg-[var(--sx-foss)] hover:text-[#050505] hover:border-[var(--sx-foss)] transition-colors"
                     >
-                      <Github className="w-4 h-4" aria-hidden="true" />
+                      <Github className="w-3.5 h-3.5" aria-hidden="true" />
                       GitHub
-                    </a>
+                    </PixelLink>
                   )}
                   {activeModalMember.linkedinUrl && (
-                    <a
+                    <PixelLink
                       href={activeModalMember.linkedinUrl}
                       target="_blank"
                       rel="noreferrer"
+                      variant="secondary"
+                      size="sm"
                       aria-label={`${activeModalMember.displayName} on LinkedIn`}
-                      className="min-h-[44px] sm:min-h-[38px] px-3.5 inline-flex items-center gap-2 border border-[var(--sx-bg)]/25 text-xs font-mono-tech hover:bg-[var(--sx-foss)] hover:text-[#050505] hover:border-[var(--sx-foss)] transition-colors"
                     >
-                      <Linkedin className="w-4 h-4" aria-hidden="true" />
+                      <Linkedin className="w-3.5 h-3.5" aria-hidden="true" />
                       LinkedIn
-                    </a>
+                    </PixelLink>
                   )}
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const url = `${window.location.origin}/members?member=${activeModalMember.id}`;
+                      try {
+                        await navigator.clipboard.writeText(url);
+                        setCopiedLink(true);
+                        window.setTimeout(() => setCopiedLink(false), 1600);
+                      } catch {
+                        setCopiedLink(false);
+                      }
+                    }}
+                    className="min-h-[38px] px-3 inline-flex items-center gap-1.5 border border-[var(--sx-bg)]/25 text-xs font-mono-tech hover:bg-[var(--sx-foss)] hover:text-[#050505] hover:border-[var(--sx-foss)] transition-colors cursor-pointer"
+                  >
+                    {copiedLink ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                        Link
+                      </>
+                    )}
+                  </button>
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -676,6 +962,19 @@ export const MembersPage: React.FC = () => {
           </div>,
           document.body,
         )}
+      {/* Interactive Core Contributor Spotlight Modal */}
+      <MemberSpotlightModal
+        open={Boolean(spotlightId)}
+        contributors={coreContributors}
+        activeId={spotlightId}
+        onSelectId={(id) => setSpotlightId(id)}
+        onClose={() => setSpotlightId(null)}
+        onFilterBySkill={(skill) => applySingleSkill(skill)}
+        onOpenDossier={(memberId) => {
+          setSpotlightId(null);
+          openMember(memberId);
+        }}
+      />
     </div>
   );
 };

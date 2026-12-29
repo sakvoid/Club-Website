@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { ArrowUpRight, Github, Linkedin } from 'lucide-react';
+import { ArrowUpRight, Github, Linkedin, Sparkles } from 'lucide-react';
 import type { Member } from '../../lib/types';
 import { AsciiPortrait } from './AsciiPortrait';
 
@@ -7,6 +7,7 @@ interface MemberCardProps {
   member: Member;
   variant?: 'editorial' | 'compact';
   onSelect?: (member: Member) => void;
+  onSpotlight?: (member: Member) => void;
   onHover?: (member: Member | null) => void;
   dimmed?: boolean;
 }
@@ -22,6 +23,7 @@ export const MemberCard: React.FC<MemberCardProps> = ({
   member,
   variant = 'editorial',
   onSelect,
+  onSpotlight,
   onHover,
   dimmed = false,
 }) => {
@@ -76,7 +78,14 @@ export const MemberCard: React.FC<MemberCardProps> = ({
         {/* Top index + group */}
         <div className="relative z-10 w-full flex items-center justify-between font-mono-tech text-[10px] sm:text-[11px]">
           <span className="text-[var(--sx-foss)] font-medium">{member.index}</span>
-          <span className="text-[var(--sx-muted)]">{member.group}</span>
+          <span className="inline-flex items-center gap-1.5 text-[var(--sx-muted)]">
+            {member.isCommitteeFeatured && (
+              <span className="text-[9px] uppercase tracking-[0.14em] text-[var(--sx-foss)] border border-[var(--sx-foss)]/60 px-1 py-px leading-none">
+                Core
+              </span>
+            )}
+            <span>{member.group}</span>
+          </span>
         </div>
 
         {/* Live Canvas ASCII Portrait with FLIP anchor */}
@@ -130,6 +139,17 @@ export const MemberCard: React.FC<MemberCardProps> = ({
             {member.domain}
           </span>
           <div className="flex items-center gap-1 shrink-0">
+            {member.isCommitteeFeatured && onSpotlight && (
+              <button
+                type="button"
+                onClick={() => onSpotlight(member)}
+                aria-label={`Spotlight ${member.displayName}`}
+                title="Open spotlight"
+                className="w-8 h-8 inline-flex items-center justify-center text-[var(--sx-foss)] hover:bg-[var(--sx-foss)]/12 transition-colors cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
             {member.githubUrl && (
               <a
                 href={member.githubUrl}

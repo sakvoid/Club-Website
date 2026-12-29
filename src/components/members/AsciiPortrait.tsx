@@ -1,15 +1,22 @@
 import React, { useEffect, useRef } from 'react';
 import { useTheme } from '../layout/ThemeContext';
 
+export type AsciiGlyphMode = 'classic' | 'binary' | 'blocks';
+
 interface AsciiPortraitProps {
   initials: string;
   seed?: number;
   className?: string;
   compact?: boolean;
   invertTheme?: boolean;
+  glyphMode?: AsciiGlyphMode;
 }
 
-const ASCII_RAMP = ' .:-=+*#%@';
+const ASCII_RAMPS: Record<AsciiGlyphMode, string> = {
+  classic: ' .:-=+*#%@',
+  binary: ' 010101101',
+  blocks: ' ·░▒▓█▓▒░█',
+};
 
 /**
  * Canvas ASCII Portrait ("People emerging from code").
@@ -24,6 +31,7 @@ export const AsciiPortrait: React.FC<AsciiPortraitProps> = ({
   className = '',
   compact = false,
   invertTheme = false,
+  glyphMode = 'classic',
 }) => {
   const { theme } = useTheme();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -151,14 +159,15 @@ export const AsciiPortrait: React.FC<AsciiPortraitProps> = ({
           }
         }
 
+        const ramp = ASCII_RAMPS[glyphMode] ?? ASCII_RAMPS.classic;
         const charIdx = Math.min(
-          ASCII_RAMP.length - 1,
-          Math.max(1, Math.floor((cell.lum + boost * 0.35) * (ASCII_RAMP.length - 1))),
+          ramp.length - 1,
+          Math.max(1, Math.floor((cell.lum + boost * 0.35) * (ramp.length - 1))),
         );
         const glyph =
           boost > 0.45
-            ? ASCII_RAMP[(charIdx + Math.floor(now * 0.015 + i)) % ASCII_RAMP.length]
-            : ASCII_RAMP[charIdx];
+            ? ramp[(charIdx + Math.floor(now * 0.015 + i)) % ramp.length]
+            : ramp[charIdx];
 
         if (boost > 0.28 || (cell.green && ease > 0.7)) {
           ctx.fillStyle = `rgba(${greenRgb}, ${Math.min(1, 0.45 + cell.lum * 0.5 + boost * 0.45).toFixed(2)})`;
@@ -219,7 +228,7 @@ export const AsciiPortrait: React.FC<AsciiPortraitProps> = ({
       canvas.removeEventListener('pointerleave', onLeave);
       canvas.removeEventListener('pointercancel', onLeave);
     };
-  }, [initials, seed, compact, theme, invertTheme]);
+  }, [initials, seed, compact, theme, invertTheme, glyphMode]);
 
   return (
     <canvas
