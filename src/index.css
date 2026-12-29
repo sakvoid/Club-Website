@@ -14,9 +14,12 @@
   --sx-muted: #555555;
   --sx-border: rgba(8, 8, 8, 0.14);
   --sx-border-strong: rgba(8, 8, 8, 0.3);
-  --sx-foss: #14802f;
-  --sx-foss-bright: #1aa33d;
-  --sx-foss-soft: rgba(20, 128, 47, 0.11);
+  --sx-foss: #12762b;
+  --sx-foss-bright: #189638;
+  --sx-foss-soft: rgba(18, 118, 43, 0.11);
+  --sx-on-foss: #f7faf7;
+  --sx-foss-ring: rgba(18, 118, 43, 0.42);
+  --sx-foss-glow: rgba(18, 118, 43, 0.22);
   --sx-header-bg: rgba(245, 245, 242, 0.88);
 
   --sx-font-display: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
@@ -44,6 +47,9 @@
   --sx-foss: #39d353;
   --sx-foss-bright: #5ce674;
   --sx-foss-soft: rgba(57, 211, 83, 0.14);
+  --sx-on-foss: #050505;
+  --sx-foss-ring: rgba(57, 211, 83, 0.48);
+  --sx-foss-glow: rgba(57, 211, 83, 0.18);
   --sx-header-bg: rgba(5, 5, 5, 0.84);
 }
 
@@ -185,7 +191,7 @@
 }
 .sx-btn-primary:hover,
 .sx-btn-primary:focus-visible {
-  color: #050505;
+  color: var(--sx-on-foss);
   border-color: var(--sx-foss);
 }
 
@@ -205,7 +211,7 @@
 
 .sx-btn-foss {
   background-color: var(--sx-foss);
-  color: #050505;
+  color: var(--sx-on-foss);
   border: 1px solid var(--sx-foss);
 }
 .sx-btn-foss::before {
@@ -448,14 +454,80 @@
     clip-path: inset(100% 0 0 0);
   }
 }
-.sx-route-shutter {
-  animation: sx-shutter-sweep 640ms var(--sx-ease-io) both;
+/* Smooth Editorial Route Veil & Progress Beam */
+@keyframes sx-route-veil-in-out {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+  }
+  28% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+  58% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+  100% {
+    opacity: 0;
+    clip-path: inset(100% 0 0 0);
+  }
+}
+.sx-route-veil {
+  animation: sx-route-veil-in-out 480ms var(--sx-ease-io) both;
+}
+
+@keyframes sx-route-beam-sweep {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  70% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+.sx-route-beam {
+  transform-origin: left;
+  animation: sx-route-beam-sweep 460ms var(--sx-ease-out) both;
+}
+
+@keyframes sx-route-label-glide {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  32%, 62% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+}
+.sx-route-label {
+  animation: sx-route-label-glide 480ms var(--sx-ease-out) both;
+}
+
+.sx-route-stage {
+  transition:
+    opacity 220ms var(--sx-ease-out),
+    transform 260ms var(--sx-ease-out);
+}
+.sx-route-stage[data-transitioning='true'] {
+  opacity: 0.45;
+  transform: translate3d(0, 8px, 0);
 }
 
 @keyframes sx-page-enter {
   from {
     opacity: 0;
-    transform: translate3d(0, 26px, 0);
+    transform: translate3d(0, 18px, 0);
   }
   to {
     opacity: 1;
@@ -463,7 +535,7 @@
   }
 }
 .sx-page-enter {
-  animation: sx-page-enter 640ms var(--sx-ease-out) both;
+  animation: sx-page-enter 520ms var(--sx-ease-out) both;
 }
 
 /* Opening sequence buttery concentric orbital rings */
@@ -657,10 +729,10 @@
 
 @keyframes sx-domain-pulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(57, 211, 83, 0.55);
+    box-shadow: 0 0 0 0 var(--sx-foss-ring);
   }
   100% {
-    box-shadow: 0 0 0 18px rgba(57, 211, 83, 0);
+    box-shadow: 0 0 0 18px transparent;
   }
 }
 .sx-domain-pulse {
@@ -713,7 +785,7 @@
   position: absolute;
   inset: 0;
   width: 45%;
-  background: linear-gradient(90deg, transparent, rgba(57, 211, 83, 0.14), transparent);
+  background: linear-gradient(90deg, transparent, var(--sx-foss-glow), transparent);
   transform: translate3d(-120%, 0, 0) skewX(-18deg);
   pointer-events: none;
 }
@@ -724,10 +796,10 @@
 /* Chronology spine active pulse */
 @keyframes sx-spine-dot-glow {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(57, 211, 83, 0.45);
+    box-shadow: 0 0 0 0 var(--sx-foss-ring);
   }
   50% {
-    box-shadow: 0 0 0 8px rgba(57, 211, 83, 0);
+    box-shadow: 0 0 0 8px transparent;
   }
 }
 .sx-spine-glow {
@@ -956,6 +1028,10 @@ section[id] {
   .sx-reveal-scale,
   .sx-page-enter,
   .sx-route-shutter,
+  .sx-route-veil,
+  .sx-route-beam,
+  .sx-route-label,
+  .sx-route-stage,
   .sx-marquee-track,
   .sx-marquee-track-fast,
   .sx-float-slow,

@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { ArrowUpRight, CalendarPlus, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { Container } from '../ui/Container';
 import { SectionHeading } from '../ui/SectionHeading';
 import { Button } from '../ui/Button';
+import { PixelButton } from '../ui/PixelButton';
 import { RevealOnScroll } from '../ui/MotionPrimitives';
 import { EditorialVisual } from '../ui/EditorialVisual';
 import { getEvents } from '../../lib/data';
+import { computeCountdownParts, getNextUpcomingEvent } from '../../lib/eventsTimeline';
 import { useRouter } from '../layout/RouterContext';
 
 const DIAL_NUMERALS = [
@@ -140,7 +142,18 @@ export const FeaturedEventsSection: React.FC = () => {
   const activeEvent = milestones[activeIdx] ?? milestones[0];
   const activeSlot = DIAL_NUMERALS[activeIdx] ?? DIAL_NUMERALS[0];
   const hasPhoto = Boolean(activeEvent.imageUrl) && !imgFailed[activeEvent.id];
-  const linkUrl = activeEvent.registrationUrl ?? activeEvent.relatedRepoUrl;
+  const nextUpcoming = getNextUpcomingEvent(allEvents);
+  const [countdownLabel, setCountdownLabel] = useState(() =>
+    nextUpcoming ? computeCountdownParts(nextUpcoming.dateISO).compactLabel : '',
+  );
+
+  useEffect(() => {
+    if (!nextUpcoming) return;
+    const update = () => setCountdownLabel(computeCountdownParts(nextUpcoming.dateISO).compactLabel);
+    update();
+    const id = window.setInterval(update, 30_000);
+    return () => window.clearInterval(id);
+  }, [nextUpcoming]);
 
   return (
     <section
@@ -347,12 +360,12 @@ export const FeaturedEventsSection: React.FC = () => {
                       fill="var(--sx-foss)"
                     />
                     <circle cx="180" cy="66" r="6" fill="var(--sx-foss)" />
-                    <circle cx="180" cy="66" r="2.2" fill="#050505" />
+                    <circle cx="180" cy="66" r="2.2" fill="var(--sx-on-foss)" />
                   </g>
                 </svg>
 
                 {/* Live Center Memory Aperture (mini live photo + active hour code) */}
-                <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[92px] h-[92px] sm:w-[108px] sm:h-[108px] rounded-full border border-[var(--sx-foss)]/60 bg-[var(--sx-bg)] overflow-hidden flex flex-col items-center justify-center shadow-[0_0_28px_rgba(57,211,83,0.16)]">
+                <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[92px] h-[92px] sm:w-[108px] sm:h-[108px] rounded-full border border-[var(--sx-foss)]/60 bg-[var(--sx-bg)] overflow-hidden flex flex-col items-center justify-center shadow-[0_0_24px_var(--sx-foss-glow)]">
                   {hasPhoto && (
                     <img
                       key={`aperture-${activeEvent.id}`}
@@ -394,7 +407,7 @@ export const FeaturedEventsSection: React.FC = () => {
                       style={{ left: `${pctX}%`, top: `${pctY}%` }}
                       className={`absolute -translate-x-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center font-mono-tech text-xs font-medium cursor-pointer transition-all duration-300 border ${
                         active
-                          ? 'bg-[var(--sx-foss)] text-[#050505] border-[var(--sx-foss)] scale-115 shadow-[0_0_20px_rgba(57,211,83,0.45)]'
+                          ? 'bg-[var(--sx-foss)] text-[var(--sx-on-foss)] border-[var(--sx-foss)] scale-115 shadow-[0_0_18px_var(--sx-foss-ring)]'
                           : 'bg-[var(--sx-bg)]/95 text-[var(--sx-fg)] border-[var(--sx-border-strong)] hover:border-[var(--sx-foss)] hover:text-[var(--sx-foss)]'
                       }`}
                     >
@@ -468,7 +481,7 @@ export const FeaturedEventsSection: React.FC = () => {
                 aria-hidden="true"
                 className="hidden lg:flex items-center absolute -right-[5px] top-1/2 -translate-y-1/2 z-20"
               >
-                <span className="w-2.5 h-2.5 rounded-full bg-[var(--sx-foss)] shadow-[0_0_12px_rgba(57,211,83,0.75)]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[var(--sx-foss)] shadow-[0_0_10px_var(--sx-foss-ring)]" />
               </span>
             </div>
 
@@ -528,17 +541,14 @@ export const FeaturedEventsSection: React.FC = () => {
                   <span className="text-[var(--sx-muted)]">
                     {activeEvent.timeLabel} · {activeEvent.venue}
                   </span>
-                  {linkUrl && (
-                    <a
-                      href={linkUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="sx-underline-link text-[var(--sx-fg)] hover:text-[var(--sx-foss)]"
-                    >
-                      Explore milestone
-                      <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-                    </a>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/events?event=${activeEvent.id}`)}
+                    className="sx-underline-link text-[var(--sx-fg)] hover:text-[var(--sx-foss)] cursor-pointer"
+                  >
+                    Open milestone details
+                    <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
                 </div>
               </div>
             </div>
@@ -581,6 +591,30 @@ export const FeaturedEventsSection: React.FC = () => {
               );
             })}
           </div>
+          {/* Live Next Edition Countdown Callout Strip */}
+          {nextUpcoming && (
+            <div className="border-t border-[var(--sx-border)] bg-[var(--sx-bg)]/92 px-5 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-3 font-mono-tech text-xs">
+                <span className="inline-flex items-center gap-2 text-[var(--sx-foss)] font-medium uppercase tracking-[0.14em]">
+                  <span className="w-2 h-2 rounded-full bg-[var(--sx-foss)] sx-spine-glow" />
+                  Next: {nextUpcoming.title}
+                </span>
+                {countdownLabel && (
+                  <span className="px-2 py-0.5 border border-[var(--sx-foss)]/50 text-[var(--sx-fg)] tabular-nums">
+                    T− {countdownLabel}
+                  </span>
+                )}
+              </div>
+              <PixelButton
+                variant="foss"
+                size="sm"
+                onClick={() => navigate(`/events?event=${nextUpcoming.id}`)}
+              >
+                <CalendarPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                Reserve / Countdown
+              </PixelButton>
+            </div>
+          )}
         </div>
       </Container>
     </section>

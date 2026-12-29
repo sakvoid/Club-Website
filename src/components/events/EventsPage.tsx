@@ -3,14 +3,22 @@ import { CalendarPlus, Check, Minus, MapPin, Plus, Search, Sparkles, X } from 'l
 import { Container } from '../ui/Container';
 import { EditorialVisual } from '../ui/EditorialVisual';
 import { RevealOnScroll } from '../ui/MotionPrimitives';
+import { PixelButton } from '../ui/PixelButton';
 import { EventFilmstrip } from './EventFilmstrip';
 import { EventRsvpModal } from './EventRsvpModal';
+import { UpcomingCountdownPanel } from './UpcomingCountdownPanel';
+import { EventsTimelineScrubber } from './EventsTimelineScrubber';
 import {
   getEventCategories,
   getEvents,
   getRelatedMembersForEvent,
   getRelatedProjectsForEvent,
 } from '../../lib/data';
+import {
+  buildTimelineNodes,
+  getNextUpcomingEvent,
+  groupEventsByEra,
+} from '../../lib/eventsTimeline';
 import { loadSavedRsvps, persistSavedRsvps } from '../../lib/eventCalendar';
 import type { EventRsvpRecord } from '../../lib/eventCalendar';
 import { filterEvents } from '../../lib/motion';
@@ -25,43 +33,6 @@ const HTF_GALLERY_FALLBACK = [
   '/assets/projects/htf3.avif',
   '/assets/projects/htf4.avif',
 ];
-
-interface EraGroup {
-  key: string;
-  label: string;
-  sublabel: string;
-  items: ClubEvent[];
-}
-
-function groupByEra(events: ClubEvent[]): EraGroup[] {
-  const upcoming = events.filter((e) => e.timing === 'Upcoming');
-  const past = events.filter((e) => e.timing !== 'Upcoming');
-
-  const years = new Map<string, ClubEvent[]>();
-  past.forEach((ev) => {
-    const yr = ev.dateISO.slice(0, 4);
-    if (!years.has(yr)) years.set(yr, []);
-    years.get(yr)!.push(ev);
-  });
-
-  const groups: EraGroup[] = [];
-  if (upcoming.length > 0) {
-    groups.push({ key: 'upcoming', label: 'Next', sublabel: 'Upcoming edition', items: upcoming });
-  }
-
-  Array.from(years.keys())
-    .sort((a, b) => Number(b) - Number(a))
-    .forEach((yr) => {
-      groups.push({
-        key: yr,
-        label: yr,
-        sublabel: `${years.get(yr)!.length} chapter${years.get(yr)!.length === 1 ? '' : 's'}`,
-        items: years.get(yr)!,
-      });
-    });
-
-  return groups;
-}
 
 function useCountdown(dateISO: string, active: boolean): string {
   const [label, setLabel] = useState('');
@@ -132,6 +103,9 @@ export const EventsPage: React.FC = () => {
     loadSavedRsvps(),
   );
 
+  const [activeScrubId, setActiveScrubId] = useState<string | null>(null);
+  const [pulsedEventId, setPulsedEventId] = useState<string | null>(null);
+
   const spineWrapperRef = useRef<HTMLDivElement | null>(null);
   const spineBeamRef = useRef<HTMLDivElement | null>(null);
   const itemRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -142,8 +116,27 @@ export const EventsPage: React.FC = () => {
     () => filterEvents(events, timing, category, query),
     [events, timing, category, query],
   );
-  const eraGroups = useMemo(() => groupByEra(filtered), [filtered]);
+  const eraGroups = useMemo(() => groupEventsByEra(filtered), [filtered]);
+  const timelineNodes = useMemo(() => buildTimelineNodes(events), [events]);
+  const nextUpcoming = useMemo(() => getNextUpcomingEvent(events), [events]);
   const modalEvent = modalEventId ? events.find((e) => e.id === modalEventId) ?? null : null;
+
+  const jumpToEvent = (eventId: string) => {
+    setTiming('All');
+    setCategory('All');
+    setQuery('');
+    setActiveScrubId(eventId);
+    window.requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        const el = itemRefs.current[eventId];
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setPulsedEventId(eventId);
+          window.setTimeout(() => setPulsedEventId((prev) => (prev === eventId ? null : prev)), 900);
+        }
+      }, 60);
+    });
+  };
 
   // Scroll-drawn spine beam + active background year tracking
   useEffect(() => {
@@ -313,6 +306,26 @@ export const EventsPage: React.FC = () => {
           </div>
         </div>
 
+        {/* Flagship Live Countdown Hero Panel */}
+        {nextUpcoming && (
+          <UpcomingCountdownPanel
+            event={nextUpcoming}
+            savedRsvp={savedRsvps[nextUpcoming.id] ?? null}
+            onOpenRsvp={openPosterToReality}
+            onJumpToArchive={() => {
+              const target = eraRefs.current['2024'] ?? spineWrapperRef.current;
+              target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
+          />
+        )}
+
+        {/* Interactive Horizontal Chronology Scrubber */}
+        <EventsTimelineScrubber
+          nodes={timelineNodes}
+          activeEventId={activeScrubId ?? nextUpcoming?.id ?? null}
+          onSelectNode={jumpToEvent}
+        />
+
         {/* Clean Non-Overlapping Category Filter Rail + Search */}
         <div className="relative z-10 py-5 border-b border-[var(--sx-border)] flex items-center justify-between gap-4">
           <div
@@ -389,17 +402,18 @@ export const EventsPage: React.FC = () => {
         {filtered.length === 0 ? (
           <div className="py-24 text-center border-b border-[var(--sx-border)]">
             <p className="font-display text-2xl text-[var(--sx-fg)]">No matching events.</p>
-            <button
-              type="button"
+            <PixelButton
+              variant="secondary"
+              size="md"
+              className="mt-6"
               onClick={() => {
                 setTiming('All');
                 setCategory('All');
                 setQuery('');
               }}
-              className="sx-btn sx-btn-secondary mt-6 min-h-[44px] px-5 text-xs font-mono-tech cursor-pointer"
             >
               Reset filters
-            </button>
+            </PixelButton>
           </div>
         ) : (
           /* Live Scroll-Linked Vertical Chronology Spine */
@@ -474,11 +488,11 @@ export const EventsPage: React.FC = () => {
                                 }
                                 openPosterToReality(ev);
                               }}
-                              className={`group relative border transition-colors duration-500 overflow-hidden bg-[var(--sx-bg)]/92 cursor-pointer ${
+                              className={`group relative border transition-colors duration-500 overflow-hidden bg-[var(--sx-bg)]/94 cursor-pointer ${
                                 isUpcoming
                                   ? 'border-[var(--sx-foss)]'
                                   : 'border-[var(--sx-border)] hover:border-[var(--sx-border-strong)]'
-                              }`}
+                              } ${pulsedEventId === ev.id ? 'sx-domain-pulse border-[var(--sx-foss)]' : ''}`}
                             >
                               <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
                                 {/* Poster / Photo Plate (click opens RSVP & Calendar Export modal) */}
@@ -487,7 +501,7 @@ export const EventsPage: React.FC = () => {
                                   data-cursor="OPEN"
                                   onClick={() => openPosterToReality(ev)}
                                   aria-label={`Open RSVP and details for ${ev.title}`}
-                                  className="lg:col-span-5 relative sx-poster-sheen aspect-[16/10] bg-[#06080c] border-b lg:border-b-0 lg:border-r border-[var(--sx-border)] overflow-hidden cursor-pointer block w-full text-left"
+                                  className="lg:col-span-5 relative sx-poster-sheen aspect-[16/10] bg-[var(--sx-surface)] border-b lg:border-b-0 lg:border-r border-[var(--sx-border)] overflow-hidden cursor-pointer block w-full text-left"
                                 >
                                   {hasPhoto ? (
                                     <>
@@ -580,10 +594,10 @@ export const EventsPage: React.FC = () => {
                                     </div>
 
                                     <div className="flex items-center gap-2">
-                                      <button
-                                        type="button"
+                                      <PixelButton
+                                        variant={isUpcoming ? 'foss' : 'primary'}
+                                        size="sm"
                                         onClick={() => openPosterToReality(ev)}
-                                        className="sx-btn sx-btn-primary min-h-[44px] sm:min-h-[38px] px-4 text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
                                       >
                                         {isUpcoming ? (
                                           <CalendarPlus className="w-3.5 h-3.5" aria-hidden="true" />
@@ -597,14 +611,14 @@ export const EventsPage: React.FC = () => {
                                             : evGallery.length > 1
                                               ? 'Memories'
                                               : 'RSVP / Export'}
-                                      </button>
-                                      <button
-                                        type="button"
+                                      </PixelButton>
+                                      <PixelButton
+                                        variant="secondary"
+                                        size="sm"
                                         aria-expanded={isExpanded}
                                         onClick={() =>
                                           setExpandedId((prev) => (prev === ev.id ? null : ev.id))
                                         }
-                                        className="sx-btn sx-btn-secondary min-h-[44px] sm:min-h-[38px] px-3.5 text-[11px] font-mono-tech inline-flex items-center gap-1.5 cursor-pointer"
                                       >
                                         {isExpanded ? 'Hide' : 'Brief'}
                                         {isExpanded ? (
@@ -612,7 +626,7 @@ export const EventsPage: React.FC = () => {
                                         ) : (
                                           <Plus className="w-3 h-3" aria-hidden="true" />
                                         )}
-                                      </button>
+                                      </PixelButton>
                                     </div>
                                   </div>
                                 </div>

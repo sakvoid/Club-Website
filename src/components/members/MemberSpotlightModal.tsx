@@ -332,7 +332,7 @@ export const MemberSpotlightModal: React.FC<MemberSpotlightModalProps> = ({
                   onClick={() => setGlyphMode(mode)}
                   className={`py-1.5 uppercase tracking-[0.12em] border cursor-pointer transition-colors ${
                     glyphMode === mode
-                      ? 'border-[var(--sx-foss)] bg-[var(--sx-foss)] text-[#050505] font-semibold'
+                      ? 'border-[var(--sx-foss)] bg-[var(--sx-foss)] text-[var(--sx-on-foss)] font-semibold'
                       : 'border-[var(--sx-border)] text-[var(--sx-muted)] hover:text-[var(--sx-fg)] hover:border-[var(--sx-border-strong)]'
                   }`}
                 >
@@ -540,7 +540,7 @@ export const MemberSpotlightModal: React.FC<MemberSpotlightModalProps> = ({
                   }}
                   className={`min-w-[38px] h-9 px-2 border font-mono-tech text-[10px] inline-flex items-center justify-center gap-1 cursor-pointer transition-colors shrink-0 ${
                     active
-                      ? 'border-[var(--sx-foss)] bg-[var(--sx-foss)] text-[#050505] font-semibold'
+                      ? 'border-[var(--sx-foss)] bg-[var(--sx-foss)] text-[var(--sx-on-foss)] font-semibold'
                       : 'border-[var(--sx-border)] text-[var(--sx-muted)] hover:text-[var(--sx-fg)] hover:border-[var(--sx-border-strong)]'
                   }`}
                 >

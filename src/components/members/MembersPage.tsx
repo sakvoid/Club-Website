@@ -483,7 +483,7 @@ export const MembersPage: React.FC = () => {
             aria-pressed={coreOnly}
             className={`min-h-[30px] px-2.5 border shrink-0 whitespace-nowrap inline-flex items-center gap-1 cursor-pointer transition-colors ${
               coreOnly
-                ? 'border-[var(--sx-foss)] bg-[var(--sx-foss)] text-[#050505] font-semibold'
+                ? 'border-[var(--sx-foss)] bg-[var(--sx-foss)] text-[var(--sx-on-foss)] font-semibold'
                 : 'border-[var(--sx-border-strong)] text-[var(--sx-fg-secondary)] hover:border-[var(--sx-foss)] hover:text-[var(--sx-foss)]'
             }`}
           >
@@ -748,7 +748,7 @@ export const MembersPage: React.FC = () => {
                   type="button"
                   onClick={closeMember}
                   aria-label="Close profile dialog"
-                  className="w-11 h-11 sm:w-9 sm:h-9 border border-[var(--sx-bg)]/25 text-[var(--sx-bg)] inline-flex items-center justify-center hover:bg-[var(--sx-foss)] hover:text-[#050505] hover:border-[var(--sx-foss)] transition-colors cursor-pointer shrink-0"
+                  className="w-11 h-11 sm:w-9 sm:h-9 border border-[var(--sx-bg)]/25 text-[var(--sx-bg)] inline-flex items-center justify-center hover:bg-[var(--sx-foss)] hover:text-[var(--sx-on-foss)] hover:border-[var(--sx-foss)] transition-colors cursor-pointer shrink-0"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -779,7 +779,7 @@ export const MembersPage: React.FC = () => {
                         onClick={() => setGlyphMode(mode)}
                         className={`py-1 uppercase border cursor-pointer transition-colors ${
                           glyphMode === mode
-                            ? 'border-[var(--sx-foss)] bg-[var(--sx-foss)] text-[#050505] font-semibold'
+                            ? 'border-[var(--sx-foss)] bg-[var(--sx-foss)] text-[var(--sx-on-foss)] font-semibold'
                             : 'border-[var(--sx-bg)]/25 text-[var(--sx-bg)]/70 hover:text-[var(--sx-bg)]'
                         }`}
                       >
@@ -805,7 +805,7 @@ export const MembersPage: React.FC = () => {
                         type="button"
                         onClick={() => applySingleSkill(skill)}
                         title={`Filter directory by #${skill}`}
-                        className="px-2 py-0.5 border border-[var(--sx-bg)]/22 text-[var(--sx-bg)]/85 hover:border-[var(--sx-foss)] hover:bg-[var(--sx-foss)] hover:text-[#050505] cursor-pointer transition-colors"
+                        className="px-2 py-0.5 border border-[var(--sx-bg)]/22 text-[var(--sx-bg)]/85 hover:border-[var(--sx-foss)] hover:bg-[var(--sx-foss)] hover:text-[var(--sx-on-foss)] cursor-pointer transition-colors"
                       >
                         #{skill}
                       </button>
@@ -920,7 +920,7 @@ export const MembersPage: React.FC = () => {
                         setCopiedLink(false);
                       }
                     }}
-                    className="min-h-[38px] px-3 inline-flex items-center gap-1.5 border border-[var(--sx-bg)]/25 text-xs font-mono-tech hover:bg-[var(--sx-foss)] hover:text-[#050505] hover:border-[var(--sx-foss)] transition-colors cursor-pointer"
+                    className="min-h-[38px] px-3 inline-flex items-center gap-1.5 border border-[var(--sx-bg)]/25 text-xs font-mono-tech hover:bg-[var(--sx-foss)] hover:text-[var(--sx-on-foss)] hover:border-[var(--sx-foss)] transition-colors cursor-pointer"
                   >
                     {copiedLink ? (
                       <>
@@ -941,7 +941,7 @@ export const MembersPage: React.FC = () => {
                     type="button"
                     onClick={() => stepMember(-1)}
                     aria-label="Previous member"
-                    className="w-11 h-11 sm:w-9 sm:h-9 inline-flex items-center justify-center border border-[var(--sx-bg)]/25 hover:bg-[var(--sx-foss)] hover:text-[#050505] hover:border-[var(--sx-foss)] transition-colors cursor-pointer"
+                    className="w-11 h-11 sm:w-9 sm:h-9 inline-flex items-center justify-center border border-[var(--sx-bg)]/25 hover:bg-[var(--sx-foss)] hover:text-[var(--sx-on-foss)] hover:border-[var(--sx-foss)] transition-colors cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                   </button>
@@ -949,7 +949,7 @@ export const MembersPage: React.FC = () => {
                     type="button"
                     onClick={() => stepMember(1)}
                     aria-label="Next member"
-                    className="w-11 h-11 sm:w-9 sm:h-9 inline-flex items-center justify-center border border-[var(--sx-bg)]/25 hover:bg-[var(--sx-foss)] hover:text-[#050505] hover:border-[var(--sx-foss)] transition-colors cursor-pointer"
+                    className="w-11 h-11 sm:w-9 sm:h-9 inline-flex items-center justify-center border border-[var(--sx-bg)]/25 hover:bg-[var(--sx-foss)] hover:text-[var(--sx-on-foss)] hover:border-[var(--sx-foss)] transition-colors cursor-pointer"
                   >
                     <ChevronRight className="w-4 h-4" aria-hidden="true" />
                   </button>

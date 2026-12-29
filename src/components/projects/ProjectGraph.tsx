@@ -569,7 +569,7 @@ export const ProjectGraph: React.FC<ProjectGraphProps> = ({
               onClick={() => setSelectedSlug(p.slug)}
               className={`min-h-[38px] px-3 font-mono-tech text-[11px] border transition-colors cursor-pointer ${
                 active
-                  ? 'border-[var(--sx-foss)] bg-[var(--sx-foss)] text-[#050505] font-medium'
+                  ? 'border-[var(--sx-foss)] bg-[var(--sx-foss)] text-[var(--sx-on-foss)] font-medium'
                   : 'border-[var(--sx-border)] text-[var(--sx-muted)] hover:text-[var(--sx-fg)]'
               }`}
             >

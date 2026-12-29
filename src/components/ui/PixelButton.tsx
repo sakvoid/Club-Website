@@ -31,11 +31,11 @@ const BASE_CLASSES: Record<PixelButtonVariant, string> = {
   primary: 'bg-[var(--sx-fg)] text-[var(--sx-bg)] border-[var(--sx-fg)]',
   secondary: 'bg-[var(--sx-bg)]/80 text-[var(--sx-fg)] border-[var(--sx-border-strong)]',
   ghost: 'bg-transparent text-[var(--sx-fg-secondary)] border-[var(--sx-border)]',
-  foss: 'bg-[var(--sx-foss)] text-[#050505] border-[var(--sx-foss)]',
+  foss: 'bg-[var(--sx-foss)] text-[var(--sx-on-foss)] border-[var(--sx-foss)]',
 };
 
 const HOVER_TEXT_CLASSES: Record<PixelButtonVariant, string> = {
-  primary: 'text-[#050505]',
+  primary: 'text-[var(--sx-on-foss)]',
   secondary: 'text-[var(--sx-bg)]',
   ghost: 'text-[var(--sx-fg)]',
   foss: 'text-[var(--sx-bg)]',

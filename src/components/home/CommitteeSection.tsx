@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowUpRight, ChevronLeft, ChevronRight, Github, Linkedin, X } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, ChevronRight, Github, Linkedin, Sparkles, X } from 'lucide-react';
 import { Container } from '../ui/Container';
 import { SectionHeading } from '../ui/SectionHeading';
 import { Button } from '../ui/Button';
+import { PixelButton } from '../ui/PixelButton';
 import { RevealOnScroll } from '../ui/MotionPrimitives';
 import { getCommitteeMembers } from '../../lib/data';
 import { useRouter } from '../layout/RouterContext';
@@ -122,7 +123,7 @@ export const CommitteeSection: React.FC = () => {
                   <span className="hidden md:inline font-mono-tech text-xs text-[var(--sx-muted)] group-hover:text-[var(--sx-fg)] transition-colors duration-300">
                     {member.role}
                   </span>
-                  <span className="w-10 h-10 border border-[var(--sx-border)] group-hover:border-[var(--sx-foss)] group-hover:bg-[var(--sx-foss)] group-hover:text-[#050505] inline-flex items-center justify-center transition-all duration-300">
+                  <span className="w-10 h-10 border border-[var(--sx-border)] group-hover:border-[var(--sx-foss)] group-hover:bg-[var(--sx-foss)] group-hover:text-[var(--sx-on-foss)] inline-flex items-center justify-center transition-all duration-300">
                     <ArrowUpRight
                       className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                       aria-hidden="true"
@@ -173,7 +174,7 @@ export const CommitteeSection: React.FC = () => {
                   type="button"
                   onClick={() => setSelectedId(null)}
                   aria-label="Close member briefing"
-                  className="w-9 h-9 border border-[var(--sx-bg)]/25 text-[var(--sx-bg)] inline-flex items-center justify-center hover:bg-[var(--sx-foss)] hover:text-[#050505] hover:border-[var(--sx-foss)] transition-colors cursor-pointer"
+                  className="w-9 h-9 border border-[var(--sx-bg)]/25 text-[var(--sx-bg)] inline-flex items-center justify-center hover:bg-[var(--sx-foss)] hover:text-[var(--sx-on-foss)] hover:border-[var(--sx-foss)] transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -195,6 +196,23 @@ export const CommitteeSection: React.FC = () => {
                     {selected.bio}
                   </p>
                 )}
+                {selected.focus.length > 0 && (
+                  <div className="mt-5 flex flex-wrap gap-1.5 font-mono-tech text-[10px]">
+                    {selected.focus.map((skill) => (
+                      <button
+                        key={skill}
+                        type="button"
+                        onClick={() => {
+                          setSelectedId(null);
+                          navigate(`/members?skill=${encodeURIComponent(skill)}`);
+                        }}
+                        className="px-2 py-0.5 border border-[var(--sx-bg)]/25 text-[var(--sx-bg)]/85 hover:border-[var(--sx-foss)] hover:bg-[var(--sx-foss)] hover:text-[var(--sx-on-foss)] transition-colors cursor-pointer"
+                      >
+                        #{skill}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Footer: identity + links + prev/next */}
@@ -211,14 +229,25 @@ export const CommitteeSection: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <PixelButton
+                    variant="foss"
+                    size="sm"
+                    onClick={() => {
+                      setSelectedId(null);
+                      navigate(`/members?spotlight=${encodeURIComponent(selected.id)}`);
+                    }}
+                  >
+                    <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                    Spotlight
+                  </PixelButton>
                   {selected.githubUrl && (
                     <a
                       href={selected.githubUrl}
                       target="_blank"
                       rel="noreferrer"
                       aria-label={`${selected.displayName} on GitHub`}
-                      className="w-9 h-9 inline-flex items-center justify-center border border-[var(--sx-bg)]/25 text-[var(--sx-bg)] hover:bg-[var(--sx-foss)] hover:text-[#050505] hover:border-[var(--sx-foss)] transition-colors"
+                      className="w-9 h-9 inline-flex items-center justify-center border border-[var(--sx-bg)]/25 text-[var(--sx-bg)] hover:bg-[var(--sx-foss)] hover:text-[var(--sx-on-foss)] hover:border-[var(--sx-foss)] transition-colors"
                     >
                       <Github className="w-4 h-4" aria-hidden="true" />
                     </a>
@@ -229,7 +258,7 @@ export const CommitteeSection: React.FC = () => {
                       target="_blank"
                       rel="noreferrer"
                       aria-label={`${selected.displayName} on LinkedIn`}
-                      className="w-9 h-9 inline-flex items-center justify-center border border-[var(--sx-bg)]/25 text-[var(--sx-bg)] hover:bg-[var(--sx-foss)] hover:text-[#050505] hover:border-[var(--sx-foss)] transition-colors"
+                      className="w-9 h-9 inline-flex items-center justify-center border border-[var(--sx-bg)]/25 text-[var(--sx-bg)] hover:bg-[var(--sx-foss)] hover:text-[var(--sx-on-foss)] hover:border-[var(--sx-foss)] transition-colors"
                     >
                       <Linkedin className="w-4 h-4" aria-hidden="true" />
                     </a>
@@ -242,7 +271,7 @@ export const CommitteeSection: React.FC = () => {
                       )
                     }
                     aria-label="Previous member"
-                    className="w-9 h-9 inline-flex items-center justify-center border border-[var(--sx-bg)]/25 text-[var(--sx-bg)] hover:bg-[var(--sx-foss)] hover:text-[#050505] hover:border-[var(--sx-foss)] transition-colors cursor-pointer"
+                    className="w-9 h-9 inline-flex items-center justify-center border border-[var(--sx-bg)]/25 text-[var(--sx-bg)] hover:bg-[var(--sx-foss)] hover:text-[var(--sx-on-foss)] hover:border-[var(--sx-foss)] transition-colors cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                   </button>
@@ -252,7 +281,7 @@ export const CommitteeSection: React.FC = () => {
                       setSelectedId(committee[(selectedIdx + 1) % committee.length].id)
                     }
                     aria-label="Next member"
-                    className="w-9 h-9 inline-flex items-center justify-center border border-[var(--sx-bg)]/25 text-[var(--sx-bg)] hover:bg-[var(--sx-foss)] hover:text-[#050505] hover:border-[var(--sx-foss)] transition-colors cursor-pointer"
+                    className="w-9 h-9 inline-flex items-center justify-center border border-[var(--sx-bg)]/25 text-[var(--sx-bg)] hover:bg-[var(--sx-foss)] hover:text-[var(--sx-on-foss)] hover:border-[var(--sx-foss)] transition-colors cursor-pointer"
                   >
                     <ChevronRight className="w-4 h-4" aria-hidden="true" />
                   </button>
