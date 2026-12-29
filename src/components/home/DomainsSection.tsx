@@ -1,10 +1,14 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { Container } from '../ui/Container';
 import { SectionHeading } from '../ui/SectionHeading';
 import { RevealOnScroll } from '../ui/MotionPrimitives';
-import { getDomains } from '../../lib/data';
+import { PixelButton } from '../ui/PixelButton';
+import { getDomains, getMembers, getProjects } from '../../lib/data';
+import { getDomainConnections, getDomainCounts } from '../../lib/domainRelations';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useRouter } from '../layout/RouterContext';
 import type { TechnicalDomain } from '../../lib/types';
 
 /**
@@ -15,12 +19,14 @@ import type { TechnicalDomain } from '../../lib/types';
  */
 const PixelBlockTile: React.FC<{
   domain: TechnicalDomain;
+  repoCount: number;
+  memberCount: number;
   isActive: boolean;
   pulseKey: number;
   spanWide: boolean;
   onTap: () => void;
   onOpenBriefing: () => void;
-}> = ({ domain, isActive, pulseKey, spanWide, onTap, onOpenBriefing }) => {
+}> = ({ domain, repoCount, memberCount, isActive, pulseKey, spanWide, onTap, onOpenBriefing }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hostRef = useRef<HTMLButtonElement | null>(null);
   const cellsRef = useRef<Float32Array | null>(null);
@@ -262,8 +268,8 @@ const PixelBlockTile: React.FC<{
             {domain.index}
           </span>
         )}
-        <span className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[var(--sx-muted)] bg-[var(--sx-bg)]/90 px-2 py-0.5">
-          {domain.repoCountLabel}
+        <span className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[var(--sx-muted)] bg-[var(--sx-bg)]/90 px-2 py-0.5 whitespace-nowrap">
+          {String(repoCount).padStart(2, '0')} {repoCount === 1 ? 'repo' : 'repos'} · {String(memberCount).padStart(2, '0')} {memberCount === 1 ? 'builder' : 'builders'}
         </span>
       </div>
     </button>
@@ -277,13 +283,25 @@ const PixelBlockTile: React.FC<{
  * fires a full burst transition, and double-tap opens the briefing overlay.
  */
 export const DomainsSection: React.FC = () => {
+  const { navigate } = useRouter();
   const domains = getDomains();
+  const projects = getProjects();
+  const members = getMembers();
   const [activeId, setActiveId] = useState<string | null>(null);
   const [pulseCounter, setPulseCounter] = useState<Record<string, number>>({});
   const [briefingId, setBriefingId] = useState<string | null>(null);
+  const modalPanelRef = useRef<HTMLDivElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
 
   const briefingIdx = briefingId ? domains.findIndex((d) => d.id === briefingId) : -1;
   const briefing = briefingIdx >= 0 ? domains[briefingIdx] : null;
+
+  useFocusTrap(Boolean(briefing), modalPanelRef, closeBtnRef);
+
+  const connections = useMemo(
+    () => (briefing ? getDomainConnections(briefing, projects, members) : null),
+    [briefing, projects, members],
+  );
 
   useEffect(() => {
     if (!briefing) return;
@@ -325,20 +343,25 @@ export const DomainsSection: React.FC = () => {
         </RevealOnScroll>
 
         <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
-          {domains.map((domain, idx) => (
-            <PixelBlockTile
-              key={domain.id}
-              domain={domain}
-              isActive={activeId === domain.id}
-              pulseKey={pulseCounter[domain.id] ?? 0}
-              spanWide={idx === domains.length - 1 && domains.length % 2 === 1}
-              onTap={() => handleTap(domain.id)}
-              onOpenBriefing={() => {
-                setActiveId(domain.id);
-                setBriefingId(domain.id);
-              }}
-            />
-          ))}
+          {domains.map((domain, idx) => {
+            const counts = getDomainCounts(domain, projects, members);
+            return (
+              <PixelBlockTile
+                key={domain.id}
+                domain={domain}
+                repoCount={counts.repoCount}
+                memberCount={counts.memberCount}
+                isActive={activeId === domain.id}
+                pulseKey={pulseCounter[domain.id] ?? 0}
+                spanWide={idx === domains.length - 1 && domains.length % 2 === 1}
+                onTap={() => handleTap(domain.id)}
+                onOpenBriefing={() => {
+                  setActiveId(domain.id);
+                  setBriefingId(domain.id);
+                }}
+              />
+            );
+          })}
         </div>
       </Container>
 
@@ -350,13 +373,15 @@ export const DomainsSection: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="domain-briefing-title"
+            data-testid="domain-briefing-modal"
             onClick={() => setBriefingId(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8 bg-black/88 sx-backdrop-in"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8 bg-black/84 sx-backdrop-in"
           >
             <div
+              ref={modalPanelRef}
               key={briefing.id}
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-2xl border border-[var(--sx-border-strong)] bg-[var(--sx-bg)] text-[var(--sx-fg)] p-7 sm:p-10 sx-modal-in overflow-hidden"
+              className="relative w-full max-w-3xl max-h-[90dvh] overflow-y-auto border border-[var(--sx-border-strong)] bg-[var(--sx-bg)] text-[var(--sx-fg)] p-6 sm:p-9 sx-modal-in"
             >
               {/* Top green hairline bar */}
               <span
@@ -374,6 +399,7 @@ export const DomainsSection: React.FC = () => {
                 </div>
 
                 <button
+                  ref={closeBtnRef}
                   type="button"
                   onClick={() => setBriefingId(null)}
                   aria-label="Close domain briefing"
@@ -383,16 +409,16 @@ export const DomainsSection: React.FC = () => {
                 </button>
               </div>
 
-              <div className="pt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+              <div className="pt-7 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                 <h3
                   id="domain-briefing-title"
-                  className="font-display text-[clamp(2.2rem,5vw,3.6rem)] font-bold tracking-[-0.04em] leading-[0.98] text-[var(--sx-fg)]"
+                  className="font-display text-[clamp(2rem,4.6vw,3.3rem)] font-bold tracking-[-0.04em] leading-[0.98] text-[var(--sx-fg)]"
                 >
                   {briefing.title}
                 </h3>
 
                 {briefing.iconUrl ? (
-                  <div className="w-28 h-28 sm:w-32 sm:h-32 shrink-0 bg-[#010b13] border border-[var(--sx-border-strong)] p-3 flex items-center justify-center">
+                  <div className="w-24 h-24 sm:w-28 sm:h-28 shrink-0 bg-[#010b13] border border-[var(--sx-border-strong)] p-3 flex items-center justify-center">
                     <img
                       src={briefing.iconUrl}
                       alt=""
@@ -407,11 +433,11 @@ export const DomainsSection: React.FC = () => {
                 )}
               </div>
 
-              <p className="mt-7 text-base sm:text-[17px] leading-[1.7] text-[var(--sx-fg-secondary)] max-w-[56ch]">
+              <p className="mt-6 text-base leading-[1.68] text-[var(--sx-fg-secondary)] max-w-[58ch]">
                 {briefing.summary}
               </p>
 
-              <div className="mt-7 pt-5 border-t border-[var(--sx-border)] font-mono-tech text-xs flex flex-wrap gap-x-3 gap-y-2">
+              <div className="mt-6 pt-4 border-t border-[var(--sx-border)] font-mono-tech text-xs flex flex-wrap gap-x-3 gap-y-2">
                 {briefing.focusAreas.map((area, idx) => (
                   <React.Fragment key={area}>
                     <span className="text-[var(--sx-fg)]">{area}</span>
@@ -424,9 +450,122 @@ export const DomainsSection: React.FC = () => {
                 ))}
               </div>
 
-              <div className="mt-8 flex items-center justify-between gap-4">
+              {/* Live Connected Repositories & Active Builders */}
+              {connections && (
+                <div className="mt-6 pt-6 border-t border-[var(--sx-border)] grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <p className="font-mono-tech text-[10px] uppercase tracking-[0.18em] text-[var(--sx-foss)]">
+                        Connected Repositories
+                      </p>
+                      <span className="font-mono-tech text-[10px] text-[var(--sx-muted)]">
+                        {connections.projects.length} shown
+                      </span>
+                    </div>
+                    {connections.projects.length > 0 ? (
+                      <div className="divide-y divide-[var(--sx-border)] border-t border-b border-[var(--sx-border)]">
+                        {connections.projects.map((proj) => (
+                          <button
+                            key={proj.id}
+                            type="button"
+                            onClick={() => {
+                              setBriefingId(null);
+                              navigate(`/projects/${proj.slug}`);
+                            }}
+                            className="w-full py-2.5 text-left flex items-center justify-between gap-2 group cursor-pointer"
+                          >
+                            <span className="min-w-0">
+                              <span className="block text-sm font-medium text-[var(--sx-fg)] group-hover:text-[var(--sx-foss)] truncate transition-colors">
+                                {proj.name}
+                              </span>
+                              <span className="block font-mono-tech text-[10px] text-[var(--sx-muted)] truncate">
+                                {proj.category} · {proj.year}
+                              </span>
+                            </span>
+                            <ArrowUpRight className="w-3.5 h-3.5 text-[var(--sx-muted)] group-hover:text-[var(--sx-foss)] shrink-0 transition-colors" aria-hidden="true" />
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="font-mono-tech text-xs text-[var(--sx-muted)]">
+                        No repositories tagged yet.
+                      </p>
+                    )}
+                    <div className="mt-3">
+                      <PixelButton
+                        variant="secondary"
+                        size="sm"
+                        data-testid="domain-open-projects-btn"
+                        onClick={() => {
+                          setBriefingId(null);
+                          navigate(connections.projectsHref);
+                        }}
+                      >
+                        Explore matching repos
+                        <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                      </PixelButton>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <p className="font-mono-tech text-[10px] uppercase tracking-[0.18em] text-[var(--sx-foss)]">
+                        Active Builders
+                      </p>
+                      <span className="font-mono-tech text-[10px] text-[var(--sx-muted)]">
+                        {connections.members.length} shown
+                      </span>
+                    </div>
+                    {connections.members.length > 0 ? (
+                      <div className="divide-y divide-[var(--sx-border)] border-t border-b border-[var(--sx-border)]">
+                        {connections.members.map((mem) => (
+                          <button
+                            key={mem.id}
+                            type="button"
+                            onClick={() => {
+                              setBriefingId(null);
+                              navigate(`/members?member=${mem.id}`);
+                            }}
+                            className="w-full py-2.5 text-left flex items-center justify-between gap-2 group cursor-pointer"
+                          >
+                            <span className="min-w-0">
+                              <span className="block text-sm font-medium text-[var(--sx-fg)] group-hover:text-[var(--sx-foss)] truncate transition-colors">
+                                {mem.displayName}
+                              </span>
+                              <span className="block font-mono-tech text-[10px] text-[var(--sx-muted)] truncate">
+                                {mem.role}
+                              </span>
+                            </span>
+                            <ArrowUpRight className="w-3.5 h-3.5 text-[var(--sx-muted)] group-hover:text-[var(--sx-foss)] shrink-0 transition-colors" aria-hidden="true" />
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="font-mono-tech text-xs text-[var(--sx-muted)]">
+                        No builders matched yet.
+                      </p>
+                    )}
+                    <div className="mt-3">
+                      <PixelButton
+                        variant="secondary"
+                        size="sm"
+                        data-testid="domain-open-members-btn"
+                        onClick={() => {
+                          setBriefingId(null);
+                          navigate(connections.membersHref);
+                        }}
+                      >
+                        Meet matching builders
+                        <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                      </PixelButton>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-7 pt-4 border-t border-[var(--sx-border)] flex items-center justify-between gap-4">
                 <span className="font-mono-tech text-[11px] text-[var(--sx-muted)]">
-                  Press Esc to close
+                  Press Esc to close · ←/→ to cycle tracks
                 </span>
                 <div className="flex items-center gap-2">
                   <button

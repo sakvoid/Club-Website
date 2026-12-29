@@ -30,6 +30,7 @@ import {
   getCoreContributors,
 } from '../../lib/memberSpotlight';
 import { captureFlipSnapshot, playFlipAnimation, type FlipSnapshot } from '../../lib/flip';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useRouter } from '../layout/RouterContext';
 import type { Member, MemberGroup } from '../../lib/types';
 
@@ -84,6 +85,8 @@ export const MembersPage: React.FC = () => {
   const savedScrollRef = useRef<number>(0);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const progressRef = useRef<HTMLDivElement | null>(null);
+  const dossierPanelRef = useRef<HTMLDivElement | null>(null);
+  const dossierCloseRef = useRef<HTMLButtonElement | null>(null);
 
   const coreContributors = useMemo(() => getCoreContributors(members), [members]);
   const skillTags = useMemo(() => extractSkillTags(members), [members]);
@@ -141,6 +144,8 @@ export const MembersPage: React.FC = () => {
   const fallbackMember =
     selectedId && !selectedMember ? members.find((m) => m.id === selectedId) ?? null : null;
   const activeModalMember: Member | null = selectedMember ?? fallbackMember;
+
+  useFocusTrap(Boolean(activeModalMember), dossierPanelRef, dossierCloseRef);
 
   // Trigger genuine FLIP animation after viewMode changes
   const switchViewMode = (next: 'wall' | 'roster') => {
@@ -265,6 +270,13 @@ export const MembersPage: React.FC = () => {
               className="text-[var(--sx-muted)] inline-block sx-state-num-in"
             >
               {String(filtered.length).padStart(2, '0')} people
+            </span>
+            <span className="sr-only" role="status" aria-live="polite">
+              Showing {filtered.length} {filtered.length === 1 ? 'person' : 'people'}
+              {activeGroup !== 'All' ? ` in ${activeGroup}` : ''}
+              {activeDomain !== 'All' ? ` under ${activeDomain}` : ''}
+              {coreOnly ? ', core contributors only' : ''}
+              {selectedSkills.length > 0 ? ` with skills ${selectedSkills.join(', ')}` : ''}.
             </span>
             <span className="text-[var(--sx-border-strong)]" aria-hidden="true">
               /
@@ -704,6 +716,7 @@ export const MembersPage: React.FC = () => {
             onClick={closeMember}
           >
             <div
+              ref={dossierPanelRef}
               key={activeModalMember.id}
               onClick={(e) => e.stopPropagation()}
               onTouchStart={(e) => {
@@ -745,6 +758,7 @@ export const MembersPage: React.FC = () => {
                   </span>
                 </div>
                 <button
+                  ref={dossierCloseRef}
                   type="button"
                   onClick={closeMember}
                   aria-label="Close profile dialog"

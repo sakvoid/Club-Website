@@ -21,6 +21,7 @@ import { computeSpotlightStats, cycleSpotlightIndex } from '../../lib/memberSpot
 import type { Member } from '../../lib/types';
 import { AsciiPortrait, type AsciiGlyphMode } from './AsciiPortrait';
 import { PixelButton, PixelLink } from '../ui/PixelButton';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useRouter } from '../layout/RouterContext';
 
 interface MemberSpotlightModalProps {
@@ -59,6 +60,10 @@ export const MemberSpotlightModal: React.FC<MemberSpotlightModalProps> = ({
   const [copiedLink, setCopiedLink] = useState(false);
   const [tickProgress, setTickProgress] = useState(0);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useFocusTrap(open, panelRef, closeBtnRef);
 
   const activeIdx = useMemo(() => {
     if (!activeId || contributors.length === 0) return 0;
@@ -184,6 +189,7 @@ export const MemberSpotlightModal: React.FC<MemberSpotlightModalProps> = ({
       onClick={onClose}
     >
       <div
+        ref={panelRef}
         onClick={(e) => e.stopPropagation()}
         onMouseEnter={() => setIsHovering(true)}
         onMouseLeave={() => setIsHovering(false)}
@@ -261,6 +267,7 @@ export const MemberSpotlightModal: React.FC<MemberSpotlightModalProps> = ({
               )}
             </button>
             <button
+              ref={closeBtnRef}
               type="button"
               onClick={onClose}
               aria-label="Close spotlight dialog"

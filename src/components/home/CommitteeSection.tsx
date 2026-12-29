@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowUpRight, ChevronLeft, ChevronRight, Github, Linkedin, Sparkles, X } from 'lucide-react';
 import { Container } from '../ui/Container';
@@ -7,6 +7,7 @@ import { Button } from '../ui/Button';
 import { PixelButton } from '../ui/PixelButton';
 import { RevealOnScroll } from '../ui/MotionPrimitives';
 import { getCommitteeMembers } from '../../lib/data';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useRouter } from '../layout/RouterContext';
 
 /**
@@ -33,11 +34,15 @@ export const CommitteeSection: React.FC = () => {
   const { navigate } = useRouter();
   const committee = getCommitteeMembers();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const modalPanelRef = useRef<HTMLDivElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
 
   const selectedIdx = selectedId
     ? committee.findIndex((m) => m.id === selectedId)
     : -1;
   const selected = selectedIdx >= 0 ? committee[selectedIdx] : null;
+
+  useFocusTrap(Boolean(selected), modalPanelRef, closeBtnRef);
 
   useEffect(() => {
     if (!selected) return;
@@ -145,9 +150,10 @@ export const CommitteeSection: React.FC = () => {
             aria-modal="true"
             aria-labelledby="member-briefing-title"
             onClick={() => setSelectedId(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8 bg-black/88 sx-backdrop-in"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8 bg-black/84 sx-backdrop-in"
           >
             <div
+              ref={modalPanelRef}
               key={selected.id}
               onClick={(e) => e.stopPropagation()}
               className="relative w-full max-w-xl min-h-[420px] sm:min-h-[480px] sx-monument-slash bg-[var(--sx-fg)] text-[var(--sx-bg)] p-7 sm:p-10 flex flex-col justify-between overflow-hidden sx-modal-in"
@@ -171,6 +177,7 @@ export const CommitteeSection: React.FC = () => {
                 </div>
 
                 <button
+                  ref={closeBtnRef}
                   type="button"
                   onClick={() => setSelectedId(null)}
                   aria-label="Close member briefing"

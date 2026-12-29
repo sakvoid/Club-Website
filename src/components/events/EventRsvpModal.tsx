@@ -27,6 +27,7 @@ import {
   validateRsvpForm,
 } from '../../lib/eventCalendar';
 import type { EventRsvpRecord, ReminderOption, RsvpTrack } from '../../lib/eventCalendar';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 import type { ClubEvent, Member, Project } from '../../lib/types';
 
 type ModalTab = 'overview' | 'rsvp';
@@ -103,7 +104,10 @@ export const EventRsvpModal: React.FC<EventRsvpModalProps> = ({
   const [copyStatus, setCopyStatus] = useState<'idle' | 'summary' | 'code'>('idle');
 
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useFocusTrap(true, panelRef, closeBtnRef);
 
   // Sync form state if switching events
   useEffect(() => {
@@ -205,6 +209,7 @@ export const EventRsvpModal: React.FC<EventRsvpModalProps> = ({
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/90 sx-backdrop-in"
     >
       <div
+        ref={panelRef}
         key={event.id}
         onClick={(e) => e.stopPropagation()}
         onTouchStart={(e) => {

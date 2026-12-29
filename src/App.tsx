@@ -26,6 +26,7 @@ import { EventsPage } from './components/events/EventsPage';
 import { MembersPage } from './components/members/MembersPage';
 import { CommandPalette } from './components/ui/CommandPalette';
 import { ShortcutsModal } from './components/ui/ShortcutsModal';
+import { SceptixTerminal } from './components/ui/SceptixTerminal';
 import { JoinModal } from './components/layout/JoinModal';
 import { isEditableTarget } from './lib/commandPalette';
 import type { OpeningStage } from './lib/types';
@@ -61,6 +62,7 @@ const AppShell: React.FC = () => {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [terminalOpen, setTerminalOpen] = useState(false);
 
   const introComplete = stage === 'complete';
 
@@ -104,7 +106,7 @@ const AppShell: React.FC = () => {
     document.title = titleMap[route.name] ?? titleMap.home;
   }, [route.name]);
 
-  // Global keyboard shortcuts: Cmd/Ctrl+K, /, ?, T, J, and vim-style G + H/P/E/M
+  // Global keyboard shortcuts: Cmd/Ctrl+K, /, ?, `, T, J, and vim-style G + H/P/E/M
   useEffect(() => {
     let gPending = false;
     let gTimer = 0;
@@ -114,17 +116,28 @@ const AppShell: React.FC = () => {
         e.preventDefault();
         setJoinOpen(false);
         setShortcutsOpen(false);
+        setTerminalOpen(false);
         setPaletteOpen((prev) => !prev);
         return;
       }
 
       if (isEditableTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
 
+      if (e.key === '`' || e.key === '~') {
+        e.preventDefault();
+        setPaletteOpen(false);
+        setJoinOpen(false);
+        setShortcutsOpen(false);
+        setTerminalOpen((prev) => !prev);
+        return;
+      }
+
       const key = e.key.toLowerCase();
-      if (e.key === '/' && !paletteOpen) {
+      if (e.key === '/' && !paletteOpen && !terminalOpen) {
         e.preventDefault();
         setJoinOpen(false);
         setShortcutsOpen(false);
+        setTerminalOpen(false);
         setPaletteOpen(true);
         return;
       }
@@ -132,11 +145,12 @@ const AppShell: React.FC = () => {
         e.preventDefault();
         setPaletteOpen(false);
         setJoinOpen(false);
+        setTerminalOpen(false);
         setShortcutsOpen((prev) => !prev);
         return;
       }
 
-      if (paletteOpen || joinOpen || shortcutsOpen) return;
+      if (paletteOpen || joinOpen || shortcutsOpen || terminalOpen) return;
 
       if (gPending) {
         gPending = false;
@@ -168,7 +182,7 @@ const AppShell: React.FC = () => {
       window.removeEventListener('keydown', onKeyDown);
       window.clearTimeout(gTimer);
     };
-  }, [paletteOpen, joinOpen, shortcutsOpen, navigate, toggleTheme]);
+  }, [paletteOpen, joinOpen, shortcutsOpen, terminalOpen, navigate, toggleTheme]);
 
   const asciiDensity =
     !introComplete
@@ -254,7 +268,10 @@ const AppShell: React.FC = () => {
       </main>
 
       {/* Shared Footer (#8) */}
-      <Footer onReplayIntro={handleReplayIntro} />
+      <Footer
+        onReplayIntro={handleReplayIntro}
+        onOpenTerminal={() => setTerminalOpen(true)}
+      />
 
       {/* Global Interactive Overlays */}
       <CommandPalette
@@ -262,10 +279,12 @@ const AppShell: React.FC = () => {
         onClose={() => setPaletteOpen(false)}
         onOpenJoin={() => setJoinOpen(true)}
         onOpenShortcuts={() => setShortcutsOpen(true)}
+        onOpenTerminal={() => setTerminalOpen(true)}
         onReplayIntro={handleReplayIntro}
       />
       <JoinModal open={joinOpen} onClose={() => setJoinOpen(false)} />
       <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      <SceptixTerminal open={terminalOpen} onClose={() => setTerminalOpen(false)} />
     </div>
   );
 };

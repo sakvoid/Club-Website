@@ -260,6 +260,12 @@ export const EventsPage: React.FC = () => {
             <h1 className="font-display text-[clamp(3rem,9vw,7.4rem)] font-bold tracking-[-0.052em] leading-[0.86] text-[var(--sx-fg)]">
               Events
             </h1>
+            <span className="sr-only" role="status" aria-live="polite">
+              Showing {filtered.length} {filtered.length === 1 ? 'event' : 'events'}
+              {timing !== 'All' ? ` (${timing})` : ''}
+              {category !== 'All' ? ` in ${category}` : ''}
+              {query.trim() ? ` matching ${query.trim()}` : ''}.
+            </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">

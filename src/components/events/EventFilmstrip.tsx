@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 
 interface EventFilmstripProps {
   images: string[];
@@ -19,6 +20,10 @@ export const EventFilmstrip: React.FC<EventFilmstripProps> = ({ images, title })
   const [failed, setFailed] = useState<Record<string, boolean>>({});
   const railRef = useRef<HTMLDivElement | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const lightboxRef = useRef<HTMLDivElement | null>(null);
+  const lightboxCloseRef = useRef<HTMLButtonElement | null>(null);
+
+  useFocusTrap(lightboxOpen, lightboxRef, lightboxCloseRef);
 
   const validImages = images.filter((url) => !failed[url]);
 
@@ -126,6 +131,7 @@ export const EventFilmstrip: React.FC<EventFilmstripProps> = ({ images, title })
         typeof document !== 'undefined' &&
         createPortal(
           <div
+            ref={lightboxRef}
             role="dialog"
             aria-modal="true"
             aria-label={`${title} fullscreen gallery`}
@@ -159,6 +165,7 @@ export const EventFilmstrip: React.FC<EventFilmstripProps> = ({ images, title })
                 {String(validImages.length).padStart(2, '0')} · {title}
               </span>
               <button
+                ref={lightboxCloseRef}
                 type="button"
                 onClick={() => setLightboxOpen(false)}
                 aria-label="Close fullscreen gallery"

@@ -33,7 +33,13 @@ export const ProjectsPage: React.FC = () => {
   const projects = getProjects();
   const categories = getProjectCategories();
 
-  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedCategory, setSelectedCategory] = useState<string>(() => {
+    if (typeof window === 'undefined') return 'All';
+    const c = new URLSearchParams(window.location.search).get('category');
+    if (!c) return 'All';
+    const matched = categories.find((cat) => cat.toLowerCase() === c.toLowerCase());
+    return matched ?? 'All';
+  });
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ProjectViewMode>(() => {
@@ -163,6 +169,11 @@ export const ProjectsPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-4 font-mono-tech text-xs">
             <span className="text-[var(--sx-muted)]">
               {String(filtered.length).padStart(2, '0')} shipped
+            </span>
+            <span className="sr-only" role="status" aria-live="polite">
+              Showing {filtered.length} {filtered.length === 1 ? 'repository' : 'repositories'}
+              {selectedCategory !== 'All' ? ` in ${selectedCategory}` : ''}
+              {query.trim() ? ` matching ${query.trim()}` : ''}.
             </span>
             <span className="text-[var(--sx-border-strong)] hidden sm:inline" aria-hidden="true">
               /

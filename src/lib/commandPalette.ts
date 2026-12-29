@@ -10,7 +10,13 @@ export interface PaletteItem {
   meta: string;
   keywords: string;
   path?: string;
-  actionId?: 'toggle-theme' | 'open-join' | 'replay-intro' | 'open-shortcuts' | 'open-graph';
+  actionId?:
+    | 'toggle-theme'
+    | 'open-join'
+    | 'replay-intro'
+    | 'open-shortcuts'
+    | 'open-graph'
+    | 'open-terminal';
 }
 
 export interface ScoredPaletteItem {
@@ -110,6 +116,15 @@ export function buildPaletteIndex(
       meta: '?',
       keywords: 'keyboard shortcuts hotkeys help keys',
       actionId: 'open-shortcuts',
+    },
+    {
+      id: 'action-terminal',
+      category: 'action',
+      title: 'Open SCEPTIX Terminal',
+      subtitle: 'Launch interactive lore shell console (sceptix-sh)',
+      meta: '`',
+      keywords: 'terminal shell console cli bash sceptix-sh neofetch lore easter egg',
+      actionId: 'open-terminal',
     },
     {
       id: 'action-replay',

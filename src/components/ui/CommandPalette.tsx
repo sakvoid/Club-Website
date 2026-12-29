@@ -20,12 +20,14 @@ import {
 import { getEvents, getMembers, getProjects } from '../../lib/data';
 import { useTheme } from '../layout/ThemeContext';
 import { useRouter } from '../layout/RouterContext';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 
 interface CommandPaletteProps {
   open: boolean;
   onClose: () => void;
   onOpenJoin: () => void;
   onOpenShortcuts: () => void;
+  onOpenTerminal?: () => void;
   onReplayIntro: () => void;
 }
 
@@ -53,14 +55,18 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   onClose,
   onOpenJoin,
   onOpenShortcuts,
+  onOpenTerminal,
   onReplayIntro,
 }) => {
   const { theme, toggleTheme } = useTheme();
   const { navigate } = useRouter();
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
+
+  useFocusTrap(open, panelRef, inputRef);
 
   const items = useMemo(
     () =>
@@ -113,6 +119,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       onOpenJoin();
     } else if (item.actionId === 'open-shortcuts') {
       onOpenShortcuts();
+    } else if (item.actionId === 'open-terminal') {
+      onOpenTerminal?.();
     } else if (item.actionId === 'replay-intro') {
       onReplayIntro();
     } else if (item.actionId === 'open-graph') {
@@ -140,6 +148,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       onClick={onClose}
     >
       <div
+        ref={panelRef}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.key === 'Escape') {

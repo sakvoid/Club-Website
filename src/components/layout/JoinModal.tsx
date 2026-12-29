@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowUpRight, Check, Copy, Sparkles, X } from 'lucide-react';
 import { CLUB_INFO, getEvents, getProjects } from '../../lib/data';
 import { PixelButton, PixelLink } from '../ui/PixelButton';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useRouter } from './RouterContext';
 
 interface JoinModalProps {
@@ -54,6 +55,10 @@ export const JoinModal: React.FC<JoinModalProps> = ({ open, onClose }) => {
   const [profile, setProfile] = useState<JoinProfile>(() => loadJoinProfile());
   const [step, setStep] = useState<'tracks' | 'starter'>('tracks');
   const [copied, setCopied] = useState(false);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useFocusTrap(open, panelRef, closeBtnRef);
 
   useEffect(() => {
     if (!open) return;
@@ -134,6 +139,7 @@ export const JoinModal: React.FC<JoinModalProps> = ({ open, onClose }) => {
       onClick={onClose}
     >
       <div
+        ref={panelRef}
         onClick={(e) => e.stopPropagation()}
         className="relative w-full sm:max-w-2xl max-h-[92dvh] overflow-y-auto border border-[var(--sx-border-strong)] bg-[var(--sx-bg)] text-[var(--sx-fg)] p-5 sm:p-8 sx-modal-in"
       >
@@ -158,6 +164,7 @@ export const JoinModal: React.FC<JoinModalProps> = ({ open, onClose }) => {
             </h2>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={onClose}
             aria-label="Close join dialog"

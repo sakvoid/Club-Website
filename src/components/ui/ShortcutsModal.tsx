@@ -1,6 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Keyboard, X } from 'lucide-react';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 
 interface ShortcutsModalProps {
   open: boolean;
@@ -24,6 +25,7 @@ const SHORTCUT_GROUPS = [
     items: [
       { keys: ['T'], label: 'Toggle Dark / Light pixel cascade' },
       { keys: ['J'], label: 'Open Join SCEPTIX onboarding' },
+      { keys: ['`'], label: 'Toggle interactive lore terminal' },
       { keys: ['?'], label: 'Toggle this shortcuts reference' },
       { keys: ['Esc'], label: 'Close any open modal or menu' },
     ],
@@ -34,6 +36,10 @@ const SHORTCUT_GROUPS = [
  * Minimal keyboard shortcuts reference sheet triggered by pressing "?".
  */
 export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ open, onClose }) => {
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  useFocusTrap(open, panelRef, closeBtnRef);
+
   useEffect(() => {
     if (!open) return;
     const prevOverflow = document.body.style.overflow;
@@ -60,6 +66,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ open, onClose })
       onClick={onClose}
     >
       <div
+        ref={panelRef}
         onClick={(e) => e.stopPropagation()}
         className="relative w-full max-w-lg border border-[var(--sx-border-strong)] bg-[var(--sx-bg)] text-[var(--sx-fg)] p-6 sm:p-7 sx-modal-in"
       >
@@ -72,6 +79,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ open, onClose })
             </h2>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={onClose}
             aria-label="Close keyboard shortcuts"

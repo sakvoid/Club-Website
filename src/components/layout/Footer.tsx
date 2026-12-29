@@ -1,5 +1,5 @@
 import React, { useCallback, useRef } from 'react';
-import { ArrowUp, ArrowUpRight, RotateCcw } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, RotateCcw, Terminal } from 'lucide-react';
 import { Container } from '../ui/Container';
 import { SceptixLogo } from '../ui/SceptixLogo';
 import { PixelButton } from '../ui/PixelButton';
@@ -10,13 +10,14 @@ import { useTheme } from './ThemeContext';
 
 interface FooterProps {
   onReplayIntro: () => void;
+  onOpenTerminal?: () => void;
 }
 
 /**
  * Monumental Editorial Footer with pixelate action buttons and an unhinged
  * interactive pixel-physics SCEPTIX masthead (drag to shatter, click to detonate).
  */
-export const Footer: React.FC<FooterProps> = ({ onReplayIntro }) => {
+export const Footer: React.FC<FooterProps> = ({ onReplayIntro, onOpenTerminal }) => {
   const { navigate } = useRouter();
   const { theme, toggleTheme } = useTheme();
   const emblemRef = useRef<HTMLSpanElement | null>(null);
@@ -83,6 +84,19 @@ export const Footer: React.FC<FooterProps> = ({ onReplayIntro }) => {
               >
                 {theme === 'dark' ? 'Light theme' : 'Dark theme'}
               </PixelButton>
+              {onOpenTerminal && (
+                <PixelButton
+                  variant="ghost"
+                  size="sm"
+                  data-testid="footer-terminal-btn"
+                  onClick={onOpenTerminal}
+                  aria-label="Open interactive lore terminal (backtick shortcut)"
+                  className="font-mono-tech"
+                >
+                  <Terminal className="w-3.5 h-3.5" aria-hidden="true" />
+                  ~ Terminal
+                </PixelButton>
+              )}
             </div>
           </div>
 
