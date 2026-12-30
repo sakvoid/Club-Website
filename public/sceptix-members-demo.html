@@ -1222,6 +1222,89 @@
         z-index: 10000;
         pointer-events: none;
       }
+
+      /* Staggered grid entrance & skill tag filtering transitions */
+      @keyframes sx-member-enter {
+        0% { opacity: 0; transform: translate3d(0, 26px, 0) scale(0.962); }
+        100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+      }
+      .sx-member-enter {
+        animation: sx-member-enter 540ms var(--sx-ease-out) both;
+        will-change: transform, opacity;
+      }
+
+      @keyframes sx-roster-enter {
+        0% { opacity: 0; transform: translate3d(0, 14px, 0); }
+        100% { opacity: 1; transform: translate3d(0, 0, 0); }
+      }
+      .sx-roster-enter {
+        animation: sx-roster-enter 440ms var(--sx-ease-out) both;
+        will-change: transform, opacity;
+      }
+
+      @keyframes sx-skill-chip-in {
+        0% { opacity: 0; transform: translate3d(0, 7px, 0) scale(0.94); }
+        100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+      }
+      .sx-skill-chip-in {
+        animation: sx-skill-chip-in 300ms var(--sx-ease-snap) both;
+      }
+
+      @keyframes sx-empty-state-in {
+        0% { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.985); }
+        100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+      }
+      .sx-empty-state-in {
+        animation: sx-empty-state-in 420ms var(--sx-ease-out) both;
+      }
+
+      .sx-skill-btn {
+        position: relative;
+        overflow: hidden;
+        transition:
+          color 240ms var(--sx-ease-out),
+          background-color 280ms var(--sx-ease-out),
+          border-color 260ms var(--sx-ease-out),
+          box-shadow 300ms var(--sx-ease-out),
+          transform 180ms var(--sx-ease-snap);
+      }
+      .sx-skill-btn::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 2px;
+        background-color: var(--sx-foss);
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 280ms var(--sx-ease-snap);
+      }
+      .sx-skill-btn[aria-pressed='true'] {
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--sx-foss) 32%, transparent), 0 6px 18px -10px var(--sx-foss);
+      }
+      .sx-skill-btn[aria-pressed='true']::after {
+        transform: scaleX(1);
+      }
+      .sx-skill-btn:active {
+        transform: scale(0.95);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .sx-member-enter,
+        .sx-roster-enter,
+        .sx-skill-chip-in,
+        .sx-empty-state-in {
+          animation: none !important;
+          transition: none !important;
+          opacity: 1 !important;
+          transform: none !important;
+        }
+        .sx-skill-btn,
+        .sx-skill-btn::after {
+          transition-duration: 0.01ms !important;
+        }
+      }
     </style>
   </head>
   <body>
@@ -1473,6 +1556,80 @@
         var theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
         var themeSeed = 17;
         var activeThemeJob = null;
+        var filterCycle = 0;
+        var enteringIds = new Set();
+        var animateExpandedChips = false;
+
+        function captureGridFlipSnapshot() {
+          var rects = new Map();
+          var stage = document.getElementById('directory-stage');
+          if (!stage) return rects;
+          stage.querySelectorAll('[data-grid-flip-id]').forEach(function (node) {
+            var id = node.getAttribute('data-grid-flip-id');
+            if (!id) return;
+            var r = node.getBoundingClientRect();
+            if (r.width === 0 && r.height === 0) return;
+            rects.set(id, r);
+          });
+          return rects;
+        }
+
+        function playGridFlipAnimation(snapshot) {
+          if (prefersReduced || !snapshot || snapshot.size === 0) return;
+          var stage = document.getElementById('directory-stage');
+          if (!stage) return;
+          var animIdx = 0;
+          stage.querySelectorAll('[data-grid-flip-id]').forEach(function (node) {
+            var id = node.getAttribute('data-grid-flip-id');
+            var first = id ? snapshot.get(id) : null;
+            if (!first) return;
+            var last = node.getBoundingClientRect();
+            if (last.width === 0 && last.height === 0) return;
+            var dx = first.left - last.left;
+            var dy = first.top - last.top;
+            var sx = first.width / Math.max(1, last.width);
+            var sy = first.height / Math.max(1, last.height);
+            if (
+              Math.abs(dx) < 1.5 &&
+              Math.abs(dy) < 1.5 &&
+              Math.abs(sx - 1) < 0.03 &&
+              Math.abs(sy - 1) < 0.03
+            ) {
+              return;
+            }
+            var delay = Math.min(animIdx * 16, 220);
+            animIdx++;
+            if (node.getAnimations) {
+              node.getAnimations().forEach(function (a) {
+                if (a.id === 'sx-flip') a.cancel();
+              });
+            }
+            var anim = node.animate(
+              [
+                { transformOrigin: 'top left', transform: 'translate3d(' + dx + 'px,' + dy + 'px,0) scale(' + sx + ',' + sy + ')' },
+                { transformOrigin: 'top left', transform: 'translate3d(0,0,0) scale(1,1)' },
+              ],
+              { duration: 540, delay: delay, easing: 'cubic-bezier(0.22,1,0.36,1)', fill: 'backwards' }
+            );
+            anim.id = 'sx-flip';
+          });
+        }
+
+        function applyFilterTransition(mutateFn, skipFilters) {
+          var prevVisible = new Set(getFiltered().map(function (m) { return m.id; }));
+          var snapshot = captureGridFlipSnapshot();
+          mutateFn();
+          var nextFiltered = getFiltered();
+          enteringIds = new Set();
+          nextFiltered.forEach(function (m) {
+            if (!prevVisible.has(m.id)) enteringIds.add(m.id);
+          });
+          filterCycle += 1;
+          animateExpandedChips = false;
+          if (!skipFilters) renderFilters();
+          renderDirectoryOnly();
+          playGridFlipAnimation(snapshot);
+        }
 
         function getFiltered() {
           var q = state.query.trim().toLowerCase();
@@ -1702,8 +1859,9 @@
           }).join('');
           tabsEl.querySelectorAll('[data-group]').forEach(function (btn) {
             btn.addEventListener('click', function () {
-              state.activeGroup = btn.getAttribute('data-group');
-              renderAll();
+              var nextGroup = btn.getAttribute('data-group');
+              if (nextGroup === state.activeGroup) return;
+              applyFilterTransition(function () { state.activeGroup = nextGroup; });
             });
           });
 
@@ -1719,16 +1877,16 @@
             var inp = document.getElementById('member-search');
             if (state.searchOpen && !state.query) inp.focus();
             inp.addEventListener('input', function () {
-              state.query = inp.value;
-              renderDirectoryOnly();
+              applyFilterTransition(function () { state.query = inp.value; }, true);
             });
             inp.addEventListener('blur', function () {
               if (!state.query) { state.searchOpen = false; renderFilters(); }
             });
             document.getElementById('search-clear-btn').addEventListener('click', function () {
-              state.query = '';
-              state.searchOpen = false;
-              renderAll();
+              applyFilterTransition(function () {
+                state.query = '';
+                state.searchOpen = false;
+              });
             });
           } else {
             slot.innerHTML = '<button type="button" id="search-open-btn" class="search-trigger" aria-label="Open member search">' + ICONS.search + '</button>';
@@ -1742,12 +1900,13 @@
           var domEl = document.getElementById('domain-rail');
           domEl.innerHTML = '<span class="facet-label">Domain:</span>' + ALL_DOMAINS.map(function (dom) {
             var act = state.activeDomain === dom;
-            return '<button type="button" class="chip-btn' + (act ? ' is-active' : '') + '" aria-pressed="' + act + '" data-domain="' + esc(dom) + '">' + esc(dom) + '</button>';
+            return '<button type="button" class="chip-btn sx-skill-btn' + (act ? ' is-active' : '') + '" aria-pressed="' + act + '" data-domain="' + esc(dom) + '">' + esc(dom) + '</button>';
           }).join('');
           domEl.querySelectorAll('[data-domain]').forEach(function (btn) {
             btn.addEventListener('click', function () {
-              state.activeDomain = btn.getAttribute('data-domain');
-              renderAll();
+              var nextDom = btn.getAttribute('data-domain');
+              if (nextDom === state.activeDomain) return;
+              applyFilterTransition(function () { state.activeDomain = nextDom; });
             });
           });
 
@@ -1759,45 +1918,51 @@
           var skillEl = document.getElementById('skill-rail');
           skillEl.innerHTML =
             '<span class="facet-label">Skills:</span>' +
-            '<button type="button" id="core-only-btn" class="chip-btn' + (state.coreOnly ? ' is-core-active' : '') + '" aria-pressed="' + state.coreOnly + '">' + ICONS.sparkles + ' Core Only</button>' +
-            visibleSkills.map(function (s) {
+            '<button type="button" id="core-only-btn" class="chip-btn sx-skill-btn' + (state.coreOnly ? ' is-core-active' : '') + '" aria-pressed="' + state.coreOnly + '">' + ICONS.sparkles + ' Core Only</button>' +
+            visibleSkills.map(function (s, idx) {
               var act = state.selectedSkills.some(function (x) { return x.toLowerCase() === s.tag.toLowerCase(); });
-              return '<button type="button" class="chip-btn' + (act ? ' is-active' : '') + '" aria-pressed="' + act + '" data-skill="' + esc(s.tag) + '"><span>#' + esc(s.tag) + '</span><span class="chip-count">' + s.count + '</span></button>';
+              var isExtra = animateExpandedChips && idx >= 8;
+              var extraCls = isExtra ? ' sx-skill-chip-in' : '';
+              var extraStyle = isExtra ? ' style="animation-delay:' + Math.min((idx - 8) * 18, 220) + 'ms"' : '';
+              return '<button type="button" class="chip-btn sx-skill-btn' + (act ? ' is-active' : '') + extraCls + '" aria-pressed="' + act + '" data-skill="' + esc(s.tag) + '"' + extraStyle + '><span>#' + esc(s.tag) + '</span><span class="chip-count">' + s.count + '</span></button>';
             }).join('') +
             (hiddenCount > 0 ? '<button type="button" id="skills-expand-btn" class="facet-link">' + (state.skillsExpanded ? 'Show less' : '+' + hiddenCount + ' more') + '</button>' : '') +
             (hasFilters ? '<button type="button" id="clear-filters-btn" class="facet-clear">' + ICONS.x + ' Clear</button>' : '');
+          animateExpandedChips = false;
 
           document.getElementById('core-only-btn').addEventListener('click', function () {
-            state.coreOnly = !state.coreOnly;
-            renderAll();
+            applyFilterTransition(function () { state.coreOnly = !state.coreOnly; });
           });
           skillEl.querySelectorAll('[data-skill]').forEach(function (btn) {
             btn.addEventListener('click', function () {
               var tag = btn.getAttribute('data-skill');
-              var exists = state.selectedSkills.some(function (x) { return x.toLowerCase() === tag.toLowerCase(); });
-              state.selectedSkills = exists
-                ? state.selectedSkills.filter(function (x) { return x.toLowerCase() !== tag.toLowerCase(); })
-                : state.selectedSkills.concat([tag]);
-              renderAll();
+              applyFilterTransition(function () {
+                var exists = state.selectedSkills.some(function (x) { return x.toLowerCase() === tag.toLowerCase(); });
+                state.selectedSkills = exists
+                  ? state.selectedSkills.filter(function (x) { return x.toLowerCase() !== tag.toLowerCase(); })
+                  : state.selectedSkills.concat([tag]);
+              });
             });
           });
           var expBtn = document.getElementById('skills-expand-btn');
           if (expBtn) {
             expBtn.addEventListener('click', function () {
               state.skillsExpanded = !state.skillsExpanded;
+              animateExpandedChips = state.skillsExpanded;
               renderFilters();
             });
           }
           var clrBtn = document.getElementById('clear-filters-btn');
           if (clrBtn) {
             clrBtn.addEventListener('click', function () {
-              state.activeGroup = 'All';
-              state.activeDomain = 'All';
-              state.selectedSkills = [];
-              state.coreOnly = false;
-              state.query = '';
-              state.searchOpen = false;
-              renderAll();
+              applyFilterTransition(function () {
+                state.activeGroup = 'All';
+                state.activeDomain = 'All';
+                state.selectedSkills = [];
+                state.coreOnly = false;
+                state.query = '';
+                state.searchOpen = false;
+              });
             });
           }
         }
@@ -1811,17 +1976,19 @@
           var stageEl = document.getElementById('directory-stage');
           if (filtered.length === 0) {
             stageEl.innerHTML =
-              '<div class="empty-state">' +
+              '<div class="empty-state sx-empty-state-in">' +
                 '<p>No matching people.</p>' +
                 '<button type="button" class="sx-btn sx-btn-secondary" id="empty-reset-btn">Reset filters</button>' +
               '</div>';
             document.getElementById('empty-reset-btn').addEventListener('click', function () {
-              state.activeGroup = 'All';
-              state.activeDomain = 'All';
-              state.selectedSkills = [];
-              state.coreOnly = false;
-              state.query = '';
-              renderAll();
+              applyFilterTransition(function () {
+                state.activeGroup = 'All';
+                state.activeDomain = 'All';
+                state.selectedSkills = [];
+                state.coreOnly = false;
+                state.query = '';
+                state.searchOpen = false;
+              });
             });
             mountStagePortraits(true);
             return;
@@ -1834,6 +2001,7 @@
           if (state.viewMode === 'wall') {
             stageEl.innerHTML = '<div class="chapters-wrap">' + visibleChapters.map(function (ch) {
               var list = filtered.filter(function (m) { return m.group === ch.group; });
+              var enterIdx = 0;
               return '<section>' +
                 '<div class="chapter-head">' +
                   '<div><span class="chapter-idx">' + ch.index + ' / ' + String(list.length).padStart(2, '0') + '</span>' +
@@ -1843,7 +2011,14 @@
                 '<div class="wall-grid">' +
                   list.map(function (m, idx) {
                     var mid = idx % 3 === 1 ? ' stagger-mid' : '';
-                    return '<article class="member-card sx-monument-slash' + mid + '" data-flip-id="member-card-' + esc(m.id) + '" data-member-card="' + esc(m.id) + '">' +
+                    var row = Math.floor(idx / 3);
+                    var col = idx % 3;
+                    var waveDelay = Math.min((row % 3) * 55 + col * 75, 420);
+                    var shouldEnter = filterCycle === 0 || enteringIds.has(m.id);
+                    var enterCls = shouldEnter ? ' sx-member-enter' : '';
+                    var delayMs = shouldEnter ? (filterCycle === 0 ? waveDelay : Math.min((enterIdx++) * 38, 260)) : 0;
+                    var enterStyle = shouldEnter ? ' style="animation-delay:' + delayMs + 'ms"' : '';
+                    return '<article class="member-card sx-monument-slash' + mid + enterCls + '" data-flip-id="member-card-' + esc(m.id) + '" data-grid-flip-id="member-grid-' + esc(m.id) + '" data-member-card="' + esc(m.id) + '"' + enterStyle + '>' +
                       '<button type="button" class="card-stage" data-open-dossier="' + esc(m.id) + '" aria-label="Open profile for ' + esc(m.displayName) + '">' +
                         '<div class="card-top-row">' +
                           '<span class="card-idx">' + esc(m.index) + '</span>' +
@@ -1880,6 +2055,7 @@
           } else {
             stageEl.innerHTML = '<div class="chapters-wrap">' + visibleChapters.map(function (ch) {
               var list = filtered.filter(function (m) { return m.group === ch.group; });
+              var enterIdx = 0;
               return '<section>' +
                 '<div class="chapter-head">' +
                   '<div><span class="chapter-idx">' + ch.index + ' / ' + String(list.length).padStart(2, '0') + '</span>' +
@@ -1887,8 +2063,12 @@
                   '<span class="chapter-sub">Tap any person for full dossier</span>' +
                 '</div>' +
                 '<div class="roster-list">' +
-                  list.map(function (m) {
-                    return '<button type="button" class="roster-row" data-flip-id="member-card-' + esc(m.id) + '" data-open-dossier="' + esc(m.id) + '">' +
+                  list.map(function (m, idx) {
+                    var shouldEnter = filterCycle === 0 || enteringIds.has(m.id);
+                    var enterCls = shouldEnter ? ' sx-roster-enter' : '';
+                    var delayMs = shouldEnter ? (filterCycle === 0 ? Math.min(idx * 28, 280) : Math.min((enterIdx++) * 26, 220)) : 0;
+                    var enterStyle = shouldEnter ? ' style="animation-delay:' + delayMs + 'ms"' : '';
+                    return '<button type="button" class="roster-row' + enterCls + '" data-flip-id="member-card-' + esc(m.id) + '" data-grid-flip-id="member-grid-' + esc(m.id) + '" data-open-dossier="' + esc(m.id) + '"' + enterStyle + '>' +
                       '<div class="roster-left">' +
                         '<span class="font-mono-tech" style="font-size:11px;color:var(--sx-muted);">' + esc(m.index) + '</span>' +
                         '<div class="roster-thumb"><canvas class="portrait-canvas" data-portrait-initials="' + esc(m.initials) + '" data-portrait-seed="' + esc(parseInt(m.index, 10) || 1) + '" data-portrait-compact="1"></canvas></div>' +
@@ -2008,13 +2188,14 @@
           renderDossier();
         }
         function applySingleSkill(skill) {
-          state.activeGroup = 'All';
-          state.activeDomain = 'All';
-          state.coreOnly = false;
-          state.selectedSkills = [skill];
           closeDossier();
           closeSpotlight();
-          renderAll();
+          applyFilterTransition(function () {
+            state.activeGroup = 'All';
+            state.activeDomain = 'All';
+            state.coreOnly = false;
+            state.selectedSkills = [skill];
+          });
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }
         function renderDossier() {
