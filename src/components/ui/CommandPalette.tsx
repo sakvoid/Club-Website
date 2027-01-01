@@ -28,6 +28,7 @@ interface CommandPaletteProps {
   onOpenJoin: () => void;
   onOpenShortcuts: () => void;
   onOpenTerminal?: () => void;
+  onToggleMotion?: () => void;
   onReplayIntro: () => void;
 }
 
@@ -56,6 +57,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   onOpenJoin,
   onOpenShortcuts,
   onOpenTerminal,
+  onToggleMotion,
   onReplayIntro,
 }) => {
   const { theme, toggleTheme } = useTheme();
@@ -121,6 +123,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       onOpenShortcuts();
     } else if (item.actionId === 'open-terminal') {
       onOpenTerminal?.();
+    } else if (item.actionId === 'toggle-motion') {
+      onToggleMotion?.();
     } else if (item.actionId === 'replay-intro') {
       onReplayIntro();
     } else if (item.actionId === 'open-graph') {

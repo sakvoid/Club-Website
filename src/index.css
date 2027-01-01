@@ -6,21 +6,21 @@
  * High-contrast monochromatic Swiss-editorial + kinetic FOSS green accent.
  */
 :root {
-  --sx-bg: #f5f5f2;
-  --sx-surface: #ecece6;
-  --sx-surface-elevated: #e2e2da;
-  --sx-fg: #080808;
-  --sx-fg-secondary: #2e2e2a;
-  --sx-muted: #555555;
-  --sx-border: rgba(8, 8, 8, 0.14);
-  --sx-border-strong: rgba(8, 8, 8, 0.3);
-  --sx-foss: #12762b;
-  --sx-foss-bright: #189638;
-  --sx-foss-soft: rgba(18, 118, 43, 0.11);
+  --sx-bg: #f6f6f2;
+  --sx-surface: #ecece5;
+  --sx-surface-elevated: #e0e0d6;
+  --sx-fg: #070707;
+  --sx-fg-secondary: #1e1e1a;
+  --sx-muted: #42423d;
+  --sx-border: rgba(7, 7, 7, 0.2);
+  --sx-border-strong: rgba(7, 7, 7, 0.44);
+  --sx-foss: #0e6524;
+  --sx-foss-bright: #168a33;
+  --sx-foss-soft: rgba(14, 101, 36, 0.12);
   --sx-on-foss: #f7faf7;
-  --sx-foss-ring: rgba(18, 118, 43, 0.42);
-  --sx-foss-glow: rgba(18, 118, 43, 0.22);
-  --sx-header-bg: rgba(245, 245, 242, 0.88);
+  --sx-foss-ring: rgba(14, 101, 36, 0.48);
+  --sx-foss-glow: rgba(14, 101, 36, 0.2);
+  --sx-header-bg: rgba(246, 246, 242, 0.9);
 
   --sx-font-display: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
   --sx-font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
@@ -76,7 +76,7 @@
 
   ::selection {
     background-color: var(--sx-foss);
-    color: #000000;
+    color: var(--sx-on-foss);
   }
 
   :focus-visible {
@@ -112,6 +112,28 @@
 
 .sx-text-balance {
   text-wrap: balance;
+}
+
+.sx-text-pretty {
+  text-wrap: pretty;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+:root:not(.dark) .font-mono-tech {
+  letter-spacing: 0.01em;
+}
+
+:root:not(.dark) .font-display {
+  text-rendering: optimizeLegibility;
 }
 
 /* Hero typographic outline wordmark & animated hairline */
@@ -930,8 +952,11 @@
 
 /* Archival monochrome film grain overlay (used on past event plates) */
 .sx-film-grain {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 0);
+  background-image: radial-gradient(rgba(7, 7, 7, 0.08) 1px, transparent 0);
   background-size: 4px 4px;
+}
+.dark .sx-film-grain {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 0);
 }
 
 /* Directional horizontal-to-vertical green line route transition (Home -> Events) */
@@ -1187,4 +1212,29 @@ section[id] {
 }
 .sx-safe-top {
   padding-top: max(0px, env(safe-area-inset-top));
+}
+
+/* Explicit user-toggled calm / speed-first reduced motion mode */
+html[data-motion='reduced'] {
+  scroll-behavior: auto;
+}
+html[data-motion='reduced'] *,
+html[data-motion='reduced'] *::before,
+html[data-motion='reduced'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+html[data-motion='reduced'] .sx-reveal,
+html[data-motion='reduced'] .sx-reveal-up,
+html[data-motion='reduced'] .sx-reveal-mask,
+html[data-motion='reduced'] .sx-reveal-curtain,
+html[data-motion='reduced'] .sx-reveal-scale {
+  opacity: 1 !important;
+  transform: none !important;
+  clip-path: none !important;
+}
+
+#main-content:focus {
+  outline: none;
 }

@@ -7,7 +7,10 @@ export type RoutePath =
   | { name: 'projects' }
   | { name: 'project-detail'; slug: string }
   | { name: 'events' }
-  | { name: 'members' };
+  | { name: 'members' }
+  | { name: 'notes' }
+  | { name: 'showcase' }
+  | { name: 'join' };
 
 export type DomainId =
   | 'web'

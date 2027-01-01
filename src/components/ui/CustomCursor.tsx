@@ -73,7 +73,7 @@ export const CustomCursor: React.FC = () => {
         !active
           ? 'opacity-0 w-2 h-2 border-transparent'
           : label
-            ? 'opacity-95 h-6 px-2.5 w-auto bg-[var(--sx-foss)] border-[var(--sx-foss)] text-[#050505] shadow-md'
+            ? 'opacity-95 h-6 px-2.5 w-auto bg-[var(--sx-foss)] border-[var(--sx-foss)] text-[var(--sx-on-foss)] shadow-md'
             : 'opacity-70 w-3 h-3 bg-transparent border-[var(--sx-foss)]'
       }`}
     >

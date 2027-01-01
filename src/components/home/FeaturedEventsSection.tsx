@@ -163,7 +163,7 @@ export const FeaturedEventsSection: React.FC = () => {
       <Container>
         <RevealOnScroll variant="up">
           <SectionHeading
-            index="04"
+            index="05"
             eyebrow="Featured Events"
             title="Turn the dial through Sceptix history."
             description="Drag the chronometer face, click any hour numeral, or jump along the chapter rail — watch the dual hands lock onto every milestone."

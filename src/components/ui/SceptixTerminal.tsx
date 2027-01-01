@@ -18,10 +18,13 @@ import {
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useTheme } from '../layout/ThemeContext';
 import { useRouter } from '../layout/RouterContext';
+import { TerminalSnakeGame } from './TerminalSnakeGame';
 
 interface SceptixTerminalProps {
   open: boolean;
   onClose: () => void;
+  motionMode?: 'auto' | 'reduced';
+  onToggleMotionMode?: () => void;
 }
 
 interface HistoryEntry {
@@ -35,11 +38,12 @@ const MAX_HISTORY = 40;
 
 const QUICK_COMMANDS = [
   'neofetch',
-  'ls repos',
-  'ls core',
-  'domain foss',
+  'banner sceptix',
+  'roadmap',
+  'matrix',
+  'snake',
+  'join',
   'fortune',
-  'sudo liberate',
 ] as const;
 
 function loadCommandHistory(): string[] {
@@ -84,7 +88,12 @@ const WELCOME_ENTRY: HistoryEntry = {
  * keyboard shortcuts modal, or the subtle footer utility button.
  * Always renders a crisp high-contrast dark console surface for legibility in both themes.
  */
-export const SceptixTerminal: React.FC<SceptixTerminalProps> = ({ open, onClose }) => {
+export const SceptixTerminal: React.FC<SceptixTerminalProps> = ({
+  open,
+  onClose,
+  motionMode = 'auto',
+  onToggleMotionMode,
+}) => {
   const { theme, toggleTheme } = useTheme();
   const { navigate } = useRouter();
 
@@ -97,12 +106,15 @@ export const SceptixTerminal: React.FC<SceptixTerminalProps> = ({ open, onClose 
     loadLiveGitHubEnabled(),
   );
   const [fetchingRepo, setFetchingRepo] = useState<string | null>(null);
+  const [matrixOn, setMatrixOn] = useState(false);
+  const [snakeOpen, setSnakeOpen] = useState(false);
 
   const entryIdRef = useRef(1);
   const abortRef = useRef<AbortController | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const outputRef = useRef<HTMLDivElement | null>(null);
+  const matrixCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useFocusTrap(open, panelRef, inputRef);
 
@@ -136,8 +148,56 @@ export const SceptixTerminal: React.FC<SceptixTerminalProps> = ({ open, onClose 
       abortRef.current?.abort();
       abortRef.current = null;
       setFetchingRepo(null);
+      setSnakeOpen(false);
     }
   }, [open]);
+
+  // Subtle live FOSS-green matrix rain backdrop behind terminal text when opted in
+  useEffect(() => {
+    if (!open || !matrixOn) return;
+    const canvas = matrixCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const reduced =
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+      document.documentElement.dataset.motion === 'reduced';
+    const chars = '01SCEPTIXFOSS<>{}[]#$';
+    const fontSize = 13;
+
+    const resize = () => {
+      canvas.width = canvas.offsetWidth || 640;
+      canvas.height = canvas.offsetHeight || 480;
+    };
+    resize();
+    const cols = Math.max(8, Math.floor(canvas.width / fontSize));
+    const drops = Array.from({ length: cols }, () => Math.random() * 24);
+
+    const draw = () => {
+      ctx.fillStyle = 'rgba(6, 8, 7, 0.14)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = 'rgba(57, 211, 83, 0.42)';
+      ctx.font = `${fontSize}px "IBM Plex Mono", monospace`;
+      for (let i = 0; i < drops.length; i++) {
+        const ch = chars[Math.floor(Math.random() * chars.length)];
+        ctx.fillText(ch, i * fontSize, drops[i] * fontSize);
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.96) {
+          drops[i] = 0;
+        }
+        drops[i] += 0.65;
+      }
+    };
+
+    draw();
+    if (reduced) return;
+    const id = window.setInterval(draw, 55);
+    window.addEventListener('resize', resize);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener('resize', resize);
+    };
+  }, [open, matrixOn]);
 
   const appendEntry = (lines: ShellLine[], command?: string) => {
     const id = entryIdRef.current++;
@@ -247,6 +307,20 @@ export const SceptixTerminal: React.FC<SceptixTerminalProps> = ({ open, onClose 
       setLiveGitHubEnabled(next);
     }
 
+    if (result.setMotion && onToggleMotionMode) {
+      if (result.setMotion === 'toggle' || result.setMotion !== motionMode) {
+        onToggleMotionMode();
+      }
+    }
+
+    if (result.toggleMatrix) {
+      setMatrixOn((prev) => !prev);
+    }
+
+    if (result.launchSnake) {
+      setSnakeOpen(true);
+    }
+
     if (result.fetchGitHubStats) {
       void runLiveStatsFetch(result.fetchGitHubStats);
     }
@@ -316,11 +390,20 @@ export const SceptixTerminal: React.FC<SceptixTerminalProps> = ({ open, onClose 
         onClick={(e) => e.stopPropagation()}
         className="relative w-full sm:max-w-3xl max-h-[88dvh] sm:max-h-[82vh] flex flex-col border border-[#39d353]/55 bg-[#060807] text-[#e7f0e9] shadow-2xl sx-modal-in overflow-hidden focus:outline-none"
       >
+        {/* Optional Matrix Rain Backdrop Canvas */}
+        {matrixOn && (
+          <canvas
+            ref={matrixCanvasRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 w-full h-full opacity-55 z-0"
+          />
+        )}
+
         {/* Top FOSS hairline accent */}
-        <div aria-hidden="true" className="h-[2px] w-full bg-[#39d353] shrink-0" />
+        <div aria-hidden="true" className="relative z-10 h-[2px] w-full bg-[#39d353] shrink-0" />
 
         {/* Title bar */}
-        <div className="px-4 sm:px-5 py-3 border-b border-white/12 bg-[#0b0f0c] flex items-center justify-between gap-3 shrink-0">
+        <div className="relative z-10 px-4 sm:px-5 py-3 border-b border-white/12 bg-[#0b0f0c]/90 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <TerminalIcon className="w-4 h-4 text-[#39d353] shrink-0" aria-hidden="true" />
             <h2
@@ -374,7 +457,7 @@ export const SceptixTerminal: React.FC<SceptixTerminalProps> = ({ open, onClose 
 
         {/* Clickable quick commands rail */}
         <div
-          className="px-4 sm:px-5 py-2.5 border-b border-white/10 bg-[#080b09] flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0"
+          className="relative z-10 px-4 sm:px-5 py-2.5 border-b border-white/10 bg-[#080b09]/90 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0"
           role="group"
           aria-label="Quick terminal commands"
         >
@@ -410,14 +493,28 @@ export const SceptixTerminal: React.FC<SceptixTerminalProps> = ({ open, onClose 
           )}
         </div>
 
-        {/* Scrollable console output log */}
+        {/* Scrollable console output log or embedded Snake game */}
         <div
           ref={outputRef}
           data-testid="terminal-output"
-          className="flex-1 min-h-[260px] max-h-[54dvh] overflow-y-auto overflow-x-auto px-3.5 sm:px-5 py-4 font-mono-tech text-xs sm:text-[12.5px] leading-[1.68] space-y-4"
+          className="relative z-10 flex-1 min-h-[260px] max-h-[54dvh] overflow-y-auto overflow-x-auto px-3.5 sm:px-5 py-4 font-mono-tech text-xs sm:text-[12.5px] leading-[1.68] space-y-4"
         >
-          {entries.map((entry) => (
-            <div key={entry.id} className="space-y-1">
+          {snakeOpen ? (
+            <TerminalSnakeGame
+              onExit={(finalScore, hi) => {
+                setSnakeOpen(false);
+                appendEntry([
+                  {
+                    text: `SCEPTIX-SNAKE exited · score ${finalScore} · best ${hi}.`,
+                    tone: 'accent',
+                  },
+                ]);
+                window.setTimeout(() => inputRef.current?.focus(), 40);
+              }}
+            />
+          ) : (
+            entries.map((entry) => (
+              <div key={entry.id} className="space-y-1">
               {entry.command && (
                 <div className="flex items-center gap-2 text-[#e7f0e9]">
                   <span className="text-[#39d353] select-none shrink-0">$</span>
@@ -481,8 +578,9 @@ export const SceptixTerminal: React.FC<SceptixTerminalProps> = ({ open, onClose 
                   );
                 })}
               </div>
-            </div>
-          ))}
+              </div>
+            ))
+          )}
         </div>
 
         {/* Accessible live announcement for screen readers */}
@@ -496,7 +594,7 @@ export const SceptixTerminal: React.FC<SceptixTerminalProps> = ({ open, onClose 
             e.preventDefault();
             runCommand(input);
           }}
-          className="px-4 sm:px-5 py-3 border-t border-white/14 bg-[#0b0f0c] flex items-center gap-2.5 shrink-0"
+          className="relative z-10 px-4 sm:px-5 py-3 border-t border-white/14 bg-[#0b0f0c]/92 flex items-center gap-2.5 shrink-0"
         >
           <span className="font-mono-tech text-xs text-[#39d353] select-none shrink-0">
             sceptix$
@@ -507,7 +605,7 @@ export const SceptixTerminal: React.FC<SceptixTerminalProps> = ({ open, onClose 
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleInputKeyDown}
-            placeholder="help, neofetch, domain foss..."
+            placeholder="help, banner sceptix, snake, matrix, join..."
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
@@ -527,7 +625,7 @@ export const SceptixTerminal: React.FC<SceptixTerminalProps> = ({ open, onClose 
         </form>
 
         {/* Footer keyboard hints */}
-        <div className="px-4 sm:px-5 py-2 border-t border-white/10 bg-[#070a08] flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[10px] text-white/45 shrink-0">
+        <div className="relative z-10 px-4 sm:px-5 py-2 border-t border-white/10 bg-[#070a08]/92 flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[10px] text-white/45 shrink-0">
           <div className="flex items-center gap-3">
             <span>↵ Execute</span>
             <span>Tab Complete</span>

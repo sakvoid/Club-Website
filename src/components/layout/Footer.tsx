@@ -1,23 +1,32 @@
 import React, { useCallback, useRef } from 'react';
-import { ArrowUp, ArrowUpRight, RotateCcw, Terminal } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, Gauge, RotateCcw, Terminal } from 'lucide-react';
 import { Container } from '../ui/Container';
 import { SceptixLogo } from '../ui/SceptixLogo';
 import { PixelButton } from '../ui/PixelButton';
+import { PWAInstallButton } from '../ui/PWAInstallButton';
 import { UnhingedSceptixMasthead } from './UnhingedSceptixMasthead';
 import { CLUB_INFO } from '../../lib/data';
 import { useRouter } from './RouterContext';
 import { useTheme } from './ThemeContext';
+import type { MotionMode } from '../../hooks/useMotionMode';
 
 interface FooterProps {
   onReplayIntro: () => void;
   onOpenTerminal?: () => void;
+  motionMode?: MotionMode;
+  onToggleMotionMode?: () => void;
 }
 
 /**
  * Monumental Editorial Footer with pixelate action buttons and an unhinged
  * interactive pixel-physics SCEPTIX masthead (drag to shatter, click to detonate).
  */
-export const Footer: React.FC<FooterProps> = ({ onReplayIntro, onOpenTerminal }) => {
+export const Footer: React.FC<FooterProps> = ({
+  onReplayIntro,
+  onOpenTerminal,
+  motionMode = 'auto',
+  onToggleMotionMode,
+}) => {
   const { navigate } = useRouter();
   const { theme, toggleTheme } = useTheme();
   const emblemRef = useRef<HTMLSpanElement | null>(null);
@@ -84,6 +93,20 @@ export const Footer: React.FC<FooterProps> = ({ onReplayIntro, onOpenTerminal })
               >
                 {theme === 'dark' ? 'Light theme' : 'Dark theme'}
               </PixelButton>
+              {onToggleMotionMode && (
+                <PixelButton
+                  variant="ghost"
+                  size="sm"
+                  data-testid="footer-motion-btn"
+                  onClick={onToggleMotionMode}
+                  aria-pressed={motionMode === 'reduced'}
+                  aria-label="Toggle reduced motion speed-first mode"
+                  className="font-mono-tech"
+                >
+                  <Gauge className="w-3.5 h-3.5" aria-hidden="true" />
+                  {motionMode === 'reduced' ? 'Motion: Calm' : 'Motion: Full'}
+                </PixelButton>
+              )}
               {onOpenTerminal && (
                 <PixelButton
                   variant="ghost"
@@ -97,6 +120,7 @@ export const Footer: React.FC<FooterProps> = ({ onReplayIntro, onOpenTerminal })
                   ~ Terminal
                 </PixelButton>
               )}
+              <PWAInstallButton />
             </div>
           </div>
 
@@ -111,6 +135,9 @@ export const Footer: React.FC<FooterProps> = ({ onReplayIntro, onOpenTerminal })
                 { label: 'The Repo', path: '/projects' },
                 { label: 'Events', path: '/events' },
                 { label: 'Members', path: '/members' },
+                { label: 'Field Notes', path: '/notes' },
+                { label: 'Showcase Kit', path: '/showcase' },
+                { label: 'Join Guide', path: '/join' },
               ].map((link) => (
                 <li key={link.path}>
                   <a

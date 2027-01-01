@@ -224,6 +224,9 @@ export function parseRoute(pathname: string): RoutePath {
   }
   if (clean === '/events') return { name: 'events' };
   if (clean === '/members') return { name: 'members' };
+  if (clean === '/notes') return { name: 'notes' };
+  if (clean === '/showcase') return { name: 'showcase' };
+  if (clean === '/join') return { name: 'join' };
   return { name: 'home' };
 }
 
@@ -239,6 +242,12 @@ export function routeToPath(route: RoutePath): string {
       return '/events';
     case 'members':
       return '/members';
+    case 'notes':
+      return '/notes';
+    case 'showcase':
+      return '/showcase';
+    case 'join':
+      return '/join';
   }
 }
 

@@ -16,7 +16,8 @@ export interface PaletteItem {
     | 'replay-intro'
     | 'open-shortcuts'
     | 'open-graph'
-    | 'open-terminal';
+    | 'open-terminal'
+    | 'toggle-motion';
 }
 
 export interface ScoredPaletteItem {
@@ -78,6 +79,33 @@ export function buildPaletteIndex(
       keywords: 'members team council alumni ascii portrait people',
       path: '/members',
     },
+    {
+      id: 'page-notes',
+      category: 'page',
+      title: 'Field Notes & Hackathon Archive',
+      subtitle: 'Sprint retrospectives, architecture dispatches & deep links',
+      meta: '/notes',
+      keywords: 'notes field archive hackathon blog retrospectives stories htf',
+      path: '/notes',
+    },
+    {
+      id: 'page-showcase',
+      category: 'page',
+      title: 'Standalone HTML Showcase Kit',
+      subtitle: 'Preview, download & copy all 5 offline demos and UI snippets',
+      meta: '/showcase',
+      keywords: 'showcase html demo standalone reuse copy snippet components kit',
+      path: '/showcase',
+    },
+    {
+      id: 'page-join',
+      category: 'page',
+      title: 'Join & Contributor Guide',
+      subtitle: '7-track matcher quiz, first-PR checklist, git quickstart & FAQ',
+      meta: '/join',
+      keywords: 'join quiz track matcher guide contribute first pr faq beginner onboarding',
+      path: '/join',
+    },
   ];
 
   const actions: PaletteItem[] = [
@@ -125,6 +153,15 @@ export function buildPaletteIndex(
       meta: '`',
       keywords: 'terminal shell console cli bash sceptix-sh neofetch lore easter egg',
       actionId: 'open-terminal',
+    },
+    {
+      id: 'action-motion',
+      category: 'action',
+      title: 'Toggle Motion Preference',
+      subtitle: 'Switch between full editorial motion and calm speed-first mode',
+      meta: 'Motion',
+      keywords: 'motion reduced calm speed accessibility animation toggle',
+      actionId: 'toggle-motion',
     },
     {
       id: 'action-replay',

@@ -22,8 +22,14 @@ function getRouteMeta(route: RoutePath): { index: string; label: string } {
       return { index: '03', label: 'EVENTS' };
     case 'members':
       return { index: '04', label: 'THE TEAM' };
+    case 'notes':
+      return { index: '05', label: 'FIELD NOTES' };
+    case 'showcase':
+      return { index: '06', label: 'SHOWCASE KIT' };
+    case 'join':
+      return { index: '07', label: 'JOIN & GUIDE' };
     case 'project-detail':
-      return { index: '05', label: 'CASE STUDY' };
+      return { index: '08', label: 'CASE STUDY' };
   }
 }
 
@@ -33,6 +39,7 @@ export const RouterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   );
   const [veilKey, setVeilKey] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const [announcement, setAnnouncement] = useState('');
   const [targetMeta, setTargetMeta] = useState<{ index: string; label: string }>(() =>
     getRouteMeta(
       typeof window === 'undefined' ? { name: 'home' } : parseRoute(window.location.pathname),
@@ -55,7 +62,9 @@ export const RouterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   useEffect(() => {
     const onPopState = () => {
-      setRoute(parseRoute(window.location.pathname));
+      const next = parseRoute(window.location.pathname);
+      setRoute(next);
+      setAnnouncement(`Navigated to ${getRouteMeta(next).label}`);
     };
     window.addEventListener('popstate', onPopState);
     return () => {
@@ -63,6 +72,16 @@ export const RouterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       window.removeEventListener('popstate', onPopState);
     };
   }, []);
+
+  const focusMainContent = () => {
+    window.requestAnimationFrame(() => {
+      const mainEl = document.getElementById('main-content');
+      if (mainEl) {
+        if (!mainEl.hasAttribute('tabindex')) mainEl.setAttribute('tabindex', '-1');
+        mainEl.focus({ preventScroll: true });
+      }
+    });
+  };
 
   const performNavigation = useCallback((nextFullPath: string) => {
     const [pathOnly] = nextFullPath.split('?');
@@ -76,22 +95,29 @@ export const RouterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     clearTimers();
 
-    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const meta = getRouteMeta(nextRoute);
+    const prefersReduced =
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+      document.documentElement.dataset.motion === 'reduced';
     if (prefersReduced) {
       window.history.pushState({}, '', nextFullPath);
       setRoute(nextRoute);
+      setAnnouncement(`Navigated to ${meta.label}`);
       window.scrollTo({ top: 0, behavior: 'auto' });
+      focusMainContent();
       return;
     }
 
-    setTargetMeta(getRouteMeta(nextRoute));
+    setTargetMeta(meta);
     setIsTransitioning(true);
     setVeilKey((k) => k + 1);
 
     swapTimerRef.current = window.setTimeout(() => {
       window.history.pushState({}, '', nextFullPath);
       setRoute(nextRoute);
+      setAnnouncement(`Navigated to ${meta.label}`);
       window.scrollTo({ top: 0, behavior: 'auto' });
+      focusMainContent();
     }, 175);
 
     endTimerRef.current = window.setTimeout(() => {
@@ -118,6 +144,11 @@ export const RouterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     >
       <div className="sx-route-stage" data-transitioning={isTransitioning ? 'true' : 'false'}>
         {children}
+      </div>
+
+      {/* Screen-reader route announcement */}
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {announcement}
       </div>
 
       {/* Smooth Editorial Route Veil + Top FOSS-Green Progress Beam */}

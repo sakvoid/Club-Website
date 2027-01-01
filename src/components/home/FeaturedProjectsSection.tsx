@@ -279,7 +279,7 @@ export const FeaturedProjectsSection: React.FC = () => {
       <Container>
         <RevealOnScroll variant="up">
           <SectionHeading
-            index="03"
+            index="04"
             eyebrow="Featured Projects"
             title="Browse The Repo like a workspace."
             description="Expand any repository folder to dynamically load its preview, TypeScript module, README documentation, stack manifest, and architecture notes."

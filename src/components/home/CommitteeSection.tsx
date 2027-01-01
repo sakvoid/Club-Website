@@ -71,7 +71,7 @@ export const CommitteeSection: React.FC = () => {
       <Container>
         <RevealOnScroll variant="up">
           <SectionHeading
-            index="05"
+            index="06"
             eyebrow="The Creators"
             title="People steering Sceptix."
             description="Hover any name to watch the typography reform. Tap a lead to open their Monument briefing poster."

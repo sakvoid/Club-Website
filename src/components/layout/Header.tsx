@@ -455,7 +455,7 @@ export const Header: React.FC<HeaderProps> = ({
   const activePath =
     ALL_NAV_ITEMS.find((item) =>
       item.path === '/' ? pathname === '/' : pathname.startsWith(item.path),
-    )?.path ?? '/';
+    )?.path ?? '';
 
   const scrollMode = visibility.mode ?? 'top';
   const isCompact = scrollMode === 'compact' || (menuOpen && visibility.lastScrollY > 48);
@@ -465,6 +465,10 @@ export const Header: React.FC<HeaderProps> = ({
 
   const measureIndicator = useCallback(
     (allowStretch = false) => {
+      if (!activePath) {
+        setIndicator((prev) => (prev.ready ? { ...prev, ready: false, stretching: false } : prev));
+        return;
+      }
       const container = desktopBarRef.current;
       const el = linkRefs.current[activePath];
       if (!container || !el) return;
@@ -934,7 +938,10 @@ export const Header: React.FC<HeaderProps> = ({
               transform: `translate3d(${(indicator.x - 2.5).toFixed(1)}px, 0, 0) scaleX(${
                 indicator.stretching ? 2.6 : 1
               })`,
-              opacity: indicator.ready && dotState.showDomText && !navCollapsed ? 1 : 0,
+              opacity:
+                indicator.ready && Boolean(activePath) && dotState.showDomText && !navCollapsed
+                  ? 1
+                  : 0,
             }}
             className={`pointer-events-none absolute left-0 h-[5px] w-[5px] rounded-full bg-[var(--sx-foss)] transition-[transform,opacity,bottom] duration-420 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
               isCompact ? 'bottom-[13px]' : 'bottom-[18px] lg:bottom-[22px]'

@@ -84,6 +84,14 @@ function usePixelMatrix(variant: PixelButtonVariant): PixelMatrixController {
   const [hovered, setHovered] = useState(false);
 
   const reducedMotionRef = useRef(false);
+  const isMotionReduced = useCallback(
+    () =>
+      reducedMotionRef.current ||
+      (typeof document !== 'undefined' &&
+        document.documentElement.dataset.motion === 'reduced'),
+    [],
+  );
+
   useEffect(() => {
     reducedMotionRef.current =
       typeof window !== 'undefined' &&
@@ -266,19 +274,19 @@ function usePixelMatrix(variant: PixelButtonVariant): PixelMatrixController {
     (clientX: number, clientY: number) => {
       hoveredRef.current = true;
       setHovered(true);
-      if (reducedMotionRef.current) return;
+      if (isMotionReduced()) return;
       if (!ensureGrid()) return;
       seedOrigin(clientX, clientY);
       modeRef.current = 'fill';
       kickLoop();
     },
-    [ensureGrid, seedOrigin, kickLoop],
+    [ensureGrid, seedOrigin, kickLoop, isMotionReduced],
   );
 
   const startDrain = useCallback(() => {
     hoveredRef.current = false;
     setHovered(false);
-    if (reducedMotionRef.current) return;
+    if (isMotionReduced()) return;
     const cells = cellsRef.current;
     for (let i = 0; i < cells.length; i++) {
       // Dissolve outward from randomized clusters so exit feels like pixels scattering away
@@ -286,11 +294,11 @@ function usePixelMatrix(variant: PixelButtonVariant): PixelMatrixController {
     }
     modeRef.current = 'drain';
     kickLoop();
-  }, [kickLoop]);
+  }, [kickLoop, isMotionReduced]);
 
   const disturbNear = useCallback(
     (clientX: number, clientY: number) => {
-      if (!hoveredRef.current || reducedMotionRef.current) return;
+      if (!hoveredRef.current || isMotionReduced()) return;
       const canvas = canvasRef.current;
       if (!canvas) return;
       const rect = canvas.getBoundingClientRect();
@@ -306,7 +314,7 @@ function usePixelMatrix(variant: PixelButtonVariant): PixelMatrixController {
       }
       kickLoop();
     },
-    [kickLoop],
+    [kickLoop, isMotionReduced],
   );
 
   useEffect(() => {

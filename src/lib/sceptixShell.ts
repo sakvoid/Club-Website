@@ -1,6 +1,10 @@
 import type { ClubEvent, Member, Project, TechnicalDomain } from './types';
 import { getDomainConnections } from './domainRelations';
 import { extractGitHubRepoPath, resolveProjectGitHubPath } from './githubStats';
+import { renderAsciiBanner } from './asciiBanner';
+import { FIELD_NOTES } from './fieldNotes';
+import { STANDALONE_DEMOS } from './showcase';
+import { buildContributionTimeline } from './contributions';
 
 export type ShellTone = 'normal' | 'accent' | 'muted' | 'warn';
 
@@ -29,7 +33,10 @@ export interface ShellResult {
   close?: boolean;
   navigate?: string;
   setTheme?: 'dark' | 'light' | 'toggle';
+  setMotion?: 'auto' | 'reduced' | 'toggle';
   setLiveGitHub?: boolean | 'toggle';
+  toggleMatrix?: boolean;
+  launchSnake?: boolean;
   fetchGitHubStats?: string;
 }
 
@@ -38,6 +45,10 @@ const KNOWN_COMMANDS = [
   'neofetch',
   'whoami',
   'about',
+  'roadmap',
+  'join',
+  'notes',
+  'showcase',
   'ls',
   'cat',
   'open',
@@ -46,8 +57,14 @@ const KNOWN_COMMANDS = [
   'stats',
   'live',
   'rsvp',
+  'banner',
+  'ascii',
+  'matrix',
+  'snake',
+  'motion',
   'theme',
   'fortune',
+  'konami',
   'ping',
   'uname',
   'date',
@@ -103,13 +120,20 @@ export function executeShellCommand(rawInput: string, ctx: ShellContext): ShellR
           { text: '────────────────────────────────────────────────────────', tone: 'muted' },
           { text: '  neofetch               System & collective telemetry' },
           { text: '  whoami / about         Origin story, motto & institution' },
+          { text: '  roadmap                2023–2027 open-source output timeline' },
+          { text: '  join                   Track matcher & first-PR playbook (/join)' },
+          { text: '  notes / showcase       Field Notes & standalone HTML kit' },
           { text: '  ls [repos|events|members|core|domains]' },
           { text: '  cat <slug|name|id>     Inspect repo, event, or member lore' },
           { text: '  domain <id>            Show linked repos & builders for a track' },
           { text: '  grep <query>           Fuzzy search the entire static archive' },
+          { text: '  banner <word>          Print 5-row block ASCII art' },
+          { text: '  matrix                 Toggle live FOSS-green rain backdrop' },
+          { text: '  snake                  Play embedded SCEPTIX Snake mini-game' },
+          { text: '  motion [full|calm]     Switch global motion mode' },
           { text: '  live [on|off|status]   Toggle live GitHub public API access' },
           { text: '  stats [repo-slug]      Fetch live contributors & commit activity' },
-          { text: '  open <home|projects|events|members|graph|spotlight>' },
+          { text: '  open <home|projects|graph|events|members|notes|showcase|join>' },
           { text: '  rsvp                   Show locally saved event RSVP count' },
           { text: '  theme [dark|light]     Trigger pixel-cascade theme switch' },
           { text: '  fortune                Print a verified club quote' },
@@ -339,12 +363,20 @@ export function executeShellCommand(rawInput: string, ctx: ShellContext): ShellR
         events: '/events',
         members: '/members',
         team: '/members',
+        notes: '/notes',
+        showcase: '/showcase',
+        join: '/join',
         spotlight: `/members?spotlight=${ctx.members.find((m) => m.isCommitteeFeatured)?.id ?? ''}`,
       };
       const dest = map[argLower];
       if (!dest) {
         return {
-          lines: [{ text: `Usage: open <home|projects|graph|events|members|spotlight>`, tone: 'warn' }],
+          lines: [
+            {
+              text: `Usage: open <home|projects|graph|events|members|notes|showcase|join|spotlight>`,
+              tone: 'warn',
+            },
+          ],
         };
       }
       return {
@@ -353,6 +385,107 @@ export function executeShellCommand(rawInput: string, ctx: ShellContext): ShellR
         close: true,
       };
     }
+
+    case 'roadmap': {
+      const timeline = buildContributionTimeline(ctx.projects, ctx.events, 'all');
+      return {
+        lines: [
+          { text: 'SCEPTIX OUTPUT ROADMAP (2023–2027)', tone: 'accent' },
+          ...timeline.map((bucket) => ({
+            text: `  ${bucket.year}  [${String(bucket.entries.length).padStart(2, '0')}]  ${bucket.entries
+              .slice(0, 3)
+              .map((e) => e.title)
+              .join(' · ')}`,
+          })),
+          { text: '→ View interactive timeline on Home (#timeline)', tone: 'accent', href: '/' },
+        ],
+      };
+    }
+
+    case 'join':
+      return {
+        lines: [
+          { text: 'JOIN THE SCEPTIX CLUB — ZERO PREREQUISITES', tone: 'accent' },
+          { text: '  01. Match into one of 7 tracks with the live quiz' },
+          { text: '  02. Pick a starter repo & check off your first-PR playbook' },
+          { text: '  03. Drop into the SJEC WhatsApp Alliance for peer review' },
+          { text: '→ Open /join Contributor Guide & Track Matcher', tone: 'accent', href: '/join' },
+        ],
+      };
+
+    case 'notes':
+      return {
+        lines: [
+          { text: `FIELD NOTES (${FIELD_NOTES.length})`, tone: 'accent' },
+          ...FIELD_NOTES.map((n) => ({
+            text: `  [${n.category}] ${n.title}`,
+            href: `/notes?note=${n.id}`,
+          })),
+        ],
+      };
+
+    case 'showcase':
+      return {
+        lines: [
+          { text: `STANDALONE HTML DEMOS (${STANDALONE_DEMOS.length})`, tone: 'accent' },
+          ...STANDALONE_DEMOS.map((d) => ({
+            text: `  ${d.filename.padEnd(28)} ${d.title}`,
+            href: '/showcase',
+          })),
+          { text: '→ Open /showcase to preview, download, or copy snippets', tone: 'muted', href: '/showcase' },
+        ],
+      };
+
+    case 'banner':
+    case 'ascii': {
+      const rows = renderAsciiBanner(argStr || 'SCEPTIX');
+      return {
+        lines: [
+          ...rows.map((r) => ({ text: r, tone: 'accent' as ShellTone })),
+          { text: `  // rendered in 5-row Unicode block font`, tone: 'muted' },
+        ],
+      };
+    }
+
+    case 'matrix':
+    case 'rain':
+      return {
+        lines: [{ text: 'Toggling live FOSS-green matrix rain backdrop.', tone: 'accent' }],
+        toggleMatrix: true,
+      };
+
+    case 'snake':
+      return {
+        lines: [{ text: 'Launching SCEPTIX-SNAKE. Use Arrow keys / WASD, Q to return.', tone: 'accent' }],
+        launchSnake: true,
+      };
+
+    case 'motion': {
+      if (argLower === 'full' || argLower === 'auto') {
+        return {
+          lines: [{ text: 'Motion mode set to FULL editorial animations.', tone: 'accent' }],
+          setMotion: 'auto',
+        };
+      }
+      if (argLower === 'calm' || argLower === 'reduced') {
+        return {
+          lines: [{ text: 'Motion mode set to CALM (speed-first reduced motion).', tone: 'accent' }],
+          setMotion: 'reduced',
+        };
+      }
+      return {
+        lines: [{ text: 'Toggling global motion preference.', tone: 'accent' }],
+        setMotion: 'toggle',
+      };
+    }
+
+    case 'konami':
+      return {
+        lines: [
+          { text: '↑ ↑ ↓ ↓ ← → ← → B A  — UNLOCKED!', tone: 'accent' },
+          { text: '“You found the hidden terminal handshake. Stay curious, ship open.”' },
+        ],
+      };
 
     case 'live': {
       if (argLower === 'on' || argLower === 'enable') {
@@ -535,9 +668,14 @@ export function autocompleteShellInput(rawInput: string, ctx: ShellContext): str
     return hit ? `ls ${hit}` : rawInput;
   }
   if (cmd.toLowerCase() === 'open') {
-    const options = ['home', 'projects', 'graph', 'events', 'members', 'spotlight'];
+    const options = ['home', 'projects', 'graph', 'events', 'members', 'notes', 'showcase', 'join', 'spotlight'];
     const hit = options.find((o) => o.startsWith(partial));
     return hit ? `open ${hit}` : rawInput;
+  }
+  if (cmd.toLowerCase() === 'motion') {
+    const options = ['full', 'calm'];
+    const hit = options.find((o) => o.startsWith(partial));
+    return hit ? `motion ${hit}` : rawInput;
   }
   if (cmd.toLowerCase() === 'live') {
     const options = ['on', 'off', 'status'];

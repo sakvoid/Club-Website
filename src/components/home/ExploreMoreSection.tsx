@@ -47,38 +47,56 @@ const DECK_LINKS: BentoLink[] = [
   },
   {
     index: '04',
+    title: 'FIELD NOTES',
+    tag: 'HACKATHON ARCHIVE',
+    caption: 'Sprint retrospectives, architecture dispatches & deep-linked notes.',
+    path: '/notes',
+    external: false,
+    span: 'md:col-span-6 min-h-[168px]',
+  },
+  {
+    index: '05',
+    title: 'SHOWCASE KIT',
+    tag: 'OFFLINE HTML DEMOS',
+    caption: 'All 5 standalone HTML snapshots & copyable UI snippets for teammates.',
+    path: '/showcase',
+    external: false,
+    span: 'md:col-span-6 min-h-[168px]',
+  },
+  {
+    index: '06',
     title: 'GITHUB',
     tag: 'SCEPTIX-CLUB',
     caption: 'Fork, open issues, ship PRs.',
     path: CLUB_INFO.githubUrl,
     external: true,
-    span: 'md:col-span-4 min-h-[175px]',
+    span: 'md:col-span-4 min-h-[168px]',
   },
   {
-    index: '05',
+    index: '07',
     title: 'LINKEDIN',
     tag: 'UPDATES',
     caption: 'Launches & institutional news.',
     path: CLUB_INFO.linkedinUrl,
     external: true,
-    span: 'md:col-span-4 min-h-[175px]',
+    span: 'md:col-span-4 min-h-[168px]',
   },
   {
-    index: '06',
+    index: '08',
     title: 'INSTAGRAM',
     tag: '@THE_SCEPTIX_CLUB',
     caption: 'Behind-the-scenes reels & frames.',
     path: CLUB_INFO.instagramUrl,
     external: true,
-    span: 'md:col-span-4 min-h-[175px]',
+    span: 'md:col-span-4 min-h-[168px]',
   },
   {
-    index: '07',
-    title: 'JOIN THE ALLIANCE',
-    tag: 'WHATSAPP COMMUNITY',
-    caption: 'Connect directly with SJEC builders, event drops, and peer help.',
-    path: CLUB_INFO.allianceUrl,
-    external: true,
+    index: '09',
+    title: 'JOIN & CONTRIBUTE',
+    tag: 'TRACK MATCHER & GUIDE',
+    caption: 'Take the 7-domain quiz, check off your first-PR playbook, and hop into the Alliance.',
+    path: '/join',
+    external: false,
     span: 'md:col-span-12 min-h-[135px]',
   },
 ];
@@ -167,7 +185,7 @@ const MagneticDeckCard: React.FC<{
       <div className="relative z-10 flex items-center justify-between gap-3 font-mono-tech text-[11px]">
         <span className="text-[var(--sx-foss)] tracking-[0.14em]">{scrambledTag}</span>
         <span
-          className={`inline-flex items-center justify-center w-9 h-9 border transition-all duration-400 group-hover:bg-[var(--sx-foss)] group-hover:text-black group-hover:border-[var(--sx-foss)] ${
+          className={`inline-flex items-center justify-center w-9 h-9 border transition-all duration-400 group-hover:bg-[var(--sx-foss)] group-hover:text-[var(--sx-on-foss)] group-hover:border-[var(--sx-foss)] ${
             item.accent ? 'border-[var(--sx-bg)]/25' : 'border-[var(--sx-border-strong)]'
           }`}
         >
@@ -242,7 +260,7 @@ export const ExploreMoreSection: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 border-b border-[var(--sx-border)] pb-6">
             <div>
               <p className="font-mono-tech text-xs text-[var(--sx-foss)] mb-2">
-                06. / Explore More
+                07. / Explore More
               </p>
               <h2 className="font-display text-[clamp(2rem,4vw,3.4rem)] font-bold tracking-[-0.035em] leading-none text-[var(--sx-fg)]">
                 Jump anywhere in the ecosystem.

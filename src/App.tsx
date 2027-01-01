@@ -16,6 +16,8 @@ import { OpeningSequence } from './components/opening/OpeningSequence';
 import { HeroSection } from './components/home/HeroSection';
 import { AboutSection } from './components/home/AboutSection';
 import { DomainsSection } from './components/home/DomainsSection';
+import { ContributionTimelineSection } from './components/home/ContributionTimelineSection';
+import { SectionJumpRail } from './components/home/SectionJumpRail';
 import { FeaturedProjectsSection } from './components/home/FeaturedProjectsSection';
 import { FeaturedEventsSection } from './components/home/FeaturedEventsSection';
 import { CommitteeSection } from './components/home/CommitteeSection';
@@ -24,10 +26,15 @@ import { ProjectsPage } from './components/projects/ProjectsPage';
 import { ProjectDetailPage } from './components/projects/ProjectDetailPage';
 import { EventsPage } from './components/events/EventsPage';
 import { MembersPage } from './components/members/MembersPage';
+import { FieldNotesPage } from './components/notes/FieldNotesPage';
+import { ShowcasePage } from './components/showcase/ShowcasePage';
+import { JoinPage } from './components/join/JoinPage';
 import { CommandPalette } from './components/ui/CommandPalette';
 import { ShortcutsModal } from './components/ui/ShortcutsModal';
 import { SceptixTerminal } from './components/ui/SceptixTerminal';
+import { OfflineIndicator } from './components/ui/OfflineIndicator';
 import { JoinModal } from './components/layout/JoinModal';
+import { useMotionMode } from './hooks/useMotionMode';
 import { isEditableTarget } from './lib/commandPalette';
 import type { OpeningStage } from './lib/types';
 
@@ -56,6 +63,7 @@ function shouldSkipIntroOnLoad(): boolean {
 const AppShell: React.FC = () => {
   const { theme, toggleTheme } = useTheme();
   const { route, pathname, navigate } = useRouter();
+  const { motionMode, toggleMotionMode } = useMotionMode();
   const [stage, setStage] = useState<OpeningStage>(() =>
     shouldSkipIntroOnLoad() ? 'complete' : 'splash',
   );
@@ -94,17 +102,72 @@ const AppShell: React.FC = () => {
     document.body.dataset.state = introComplete ? 'ready' : stage;
   }, [introComplete, stage]);
 
-  // Subtle title sync across routes
+  // Route-aware SEO title, description, OpenGraph, and canonical URL sync
   useEffect(() => {
-    const titleMap: Record<string, string> = {
-      home: 'SCEPTIX — Free & Open Source Software Club',
-      projects: 'The Repo — SCEPTIX',
-      'project-detail': 'Project Case Study — SCEPTIX',
-      events: 'Events — SCEPTIX',
-      members: 'Members — SCEPTIX',
+    const metaMap: Record<string, { title: string; desc: string }> = {
+      home: {
+        title: 'SCEPTIX — Free & Open Source Software Club',
+        desc: 'Explore SCEPTIX at St Joseph Engineering College — open-source projects, technical domains, hackathons, field notes, and the builders behind it.',
+      },
+      projects: {
+        title: 'The Repo — SCEPTIX',
+        desc: 'Open-source repositories, web platforms, mobile ops apps, and interactive Git branch graph maintained by SCEPTIX.',
+      },
+      'project-detail': {
+        title: 'Project Case Study — SCEPTIX',
+        desc: 'Architecture notes, contributors, stack manifest, and live links for a SCEPTIX open-source repository.',
+      },
+      events: {
+        title: 'Events — SCEPTIX',
+        desc: 'HackToFuture, Black Mirror, Linux & Vim workshops, local RSVP passes, and calendar export.',
+      },
+      members: {
+        title: 'Members — SCEPTIX',
+        desc: 'Meet the Council, builders, and alumni shaping open-source culture at SJEC Mangaluru.',
+      },
+      notes: {
+        title: 'Field Notes & Hackathon Archive — SCEPTIX',
+        desc: 'Sprint retrospectives, architecture dispatches, and edition history from HackToFuture and club sessions.',
+      },
+      showcase: {
+        title: 'Standalone HTML Showcase Kit — SCEPTIX',
+        desc: 'Preview, download, and reuse all 5 self-contained offline HTML demos and core UI snippets.',
+      },
+      join: {
+        title: 'Join & Contributor Guide — SCEPTIX',
+        desc: 'Match into one of 7 technical domains, work through the first-PR playbook, and join The Sceptix Club at SJEC.',
+      },
     };
-    document.title = titleMap[route.name] ?? titleMap.home;
-  }, [route.name]);
+    const meta = metaMap[route.name] ?? metaMap.home;
+    document.title = meta.title;
+
+    const setMeta = (selector: string, attr: string, value: string) => {
+      const el = document.querySelector(selector);
+      if (el) el.setAttribute(attr, value);
+    };
+    setMeta('meta[name="description"]', 'content', meta.desc);
+    setMeta('meta[property="og:title"]', 'content', meta.title);
+    setMeta('meta[property="og:description"]', 'content', meta.desc);
+    setMeta('meta[name="twitter:title"]', 'content', meta.title);
+    setMeta('meta[name="twitter:description"]', 'content', meta.desc);
+
+    const canonicalUrl = `${window.location.origin}${window.location.pathname}`;
+    let canonical = document.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute('href', canonicalUrl);
+
+    let ogUrl = document.querySelector('meta[property="og:url"]');
+    if (!ogUrl) {
+      ogUrl = document.createElement('meta');
+      ogUrl.setAttribute('property', 'og:url');
+      document.head.appendChild(ogUrl);
+    }
+    ogUrl.setAttribute('content', canonicalUrl);
+  }, [route.name, pathname]);
 
   // Global keyboard shortcuts: Cmd/Ctrl+K, /, ?, `, T, J, and vim-style G + H/P/E/M
   useEffect(() => {
@@ -250,9 +313,11 @@ const AppShell: React.FC = () => {
         <div key={pathname} className="sx-page-enter">
           {route.name === 'home' && (
             <>
+              <SectionJumpRail />
               <HeroSection />
               <AboutSection />
               <DomainsSection />
+              <ContributionTimelineSection />
               <FeaturedProjectsSection />
               <FeaturedEventsSection />
               <CommitteeSection />
@@ -264,6 +329,14 @@ const AppShell: React.FC = () => {
           {route.name === 'project-detail' && <ProjectDetailPage slug={route.slug} />}
           {route.name === 'events' && <EventsPage />}
           {route.name === 'members' && <MembersPage />}
+          {route.name === 'notes' && <FieldNotesPage />}
+          {route.name === 'showcase' && <ShowcasePage />}
+          {route.name === 'join' && (
+            <JoinPage
+              onOpenJoinModal={() => setJoinOpen(true)}
+              onOpenTerminal={() => setTerminalOpen(true)}
+            />
+          )}
         </div>
       </main>
 
@@ -271,7 +344,12 @@ const AppShell: React.FC = () => {
       <Footer
         onReplayIntro={handleReplayIntro}
         onOpenTerminal={() => setTerminalOpen(true)}
+        motionMode={motionMode}
+        onToggleMotionMode={toggleMotionMode}
       />
+
+      {/* Offline Connectivity Banner */}
+      <OfflineIndicator />
 
       {/* Global Interactive Overlays */}
       <CommandPalette
@@ -280,11 +358,17 @@ const AppShell: React.FC = () => {
         onOpenJoin={() => setJoinOpen(true)}
         onOpenShortcuts={() => setShortcutsOpen(true)}
         onOpenTerminal={() => setTerminalOpen(true)}
+        onToggleMotion={toggleMotionMode}
         onReplayIntro={handleReplayIntro}
       />
       <JoinModal open={joinOpen} onClose={() => setJoinOpen(false)} />
       <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
-      <SceptixTerminal open={terminalOpen} onClose={() => setTerminalOpen(false)} />
+      <SceptixTerminal
+        open={terminalOpen}
+        onClose={() => setTerminalOpen(false)}
+        motionMode={motionMode}
+        onToggleMotionMode={toggleMotionMode}
+      />
     </div>
   );
 };

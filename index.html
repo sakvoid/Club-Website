@@ -6,22 +6,64 @@
     <title>SCEPTIX — Free &amp; Open Source Software Club</title>
     <meta
       name="description"
-      content="The Sceptix Club at St Joseph Engineering College — promoting Free and Open Source Software through engineering, design, research, and collaborative open-source culture."
+      content="Explore SCEPTIX at St Joseph Engineering College — open-source projects, technical domains, hackathons, field notes, and the builders behind it."
     />
+    <meta property="og:site_name" content="SCEPTIX" />
     <meta property="og:title" content="SCEPTIX — Free &amp; Open Source Software Club" />
     <meta
       property="og:description"
-      content="Liberate the mind. Explore open-source projects, technical domains, events, and the community behind SCEPTIX."
+      content="Liberate the mind. Explore open-source projects, technical domains, hackathons, field notes, and the community behind SCEPTIX."
     />
     <meta property="og:type" content="website" />
+    <meta property="og:image" content="/og-card.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="SCEPTIX — Free &amp; Open Source Software Club" />
+    <meta
+      name="twitter:description"
+      content="Liberate the mind. Open-source software, national hackathons, and student engineering culture at SJEC Mangaluru."
+    />
+    <meta name="twitter:image" content="/og-card.png" />
     <meta name="theme-color" content="#050505" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="SCEPTIX" />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Syne:wght@700;800&family=Unbounded:wght@300;400;500;600&display=swap"
       rel="stylesheet"
     />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "name": "The Sceptix Club",
+            "alternateName": "SCEPTIX",
+            "url": "https://www.sceptix.in",
+            "logo": "https://www.sceptix.in/pwa-512x512.png",
+            "description": "A student-run Free and Open Source Software collective at St Joseph Engineering College, Mangaluru.",
+            "sameAs": [
+              "https://github.com/sceptix-club",
+              "https://www.linkedin.com/company/sceptix",
+              "https://www.instagram.com/the_sceptix_club"
+            ]
+          },
+          {
+            "@type": "WebSite",
+            "name": "SCEPTIX",
+            "url": "https://www.sceptix.in",
+            "description": "Open-source projects, technical domains, events, field notes, and standalone component demos."
+          }
+        ]
+      }
+    </script>
     <script>
       (function () {
         try {
@@ -31,6 +73,10 @@
             root.classList.remove('dark');
           } else {
             root.classList.add('dark');
+          }
+          var motion = localStorage.getItem('sceptix-motion-mode');
+          if (motion === 'reduced') {
+            root.dataset.motion = 'reduced';
           }
         } catch (e) {}
       })();

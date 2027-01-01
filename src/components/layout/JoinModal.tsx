@@ -261,9 +261,17 @@ export const JoinModal: React.FC<JoinModalProps> = ({ open, onClose }) => {
             </div>
 
             <div className="pt-4 border-t border-[var(--sx-border)] flex flex-wrap items-center justify-between gap-3">
-              <span className="font-mono-tech text-[11px] text-[var(--sx-muted)]">
-                Saved locally in your browser
-              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  navigate('/join');
+                }}
+                className="sx-underline-link font-mono-tech text-[11px] text-[var(--sx-foss)] cursor-pointer"
+              >
+                Open full Track Matcher &amp; Guide
+                <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
               <PixelButton variant="primary" size="md" onClick={() => setStep('starter')}>
                 Generate Starter Kit
                 <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
