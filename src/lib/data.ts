@@ -4,6 +4,7 @@ import type {
   Project,
   TechnicalDomain,
 } from './types';
+import { sortProjectsFeaturedFirst } from './projectsArchive';
 
 /**
  * Shared SCEPTIX Content Access Layer
@@ -127,6 +128,7 @@ export const PROJECTS: Project[] = [
     category: 'Events',
     status: 'Active',
     year: '2025',
+    createdDate: '2025-04-04',
     license: 'Open Source',
     stack: ['Next.js', 'TypeScript', 'Tailwind CSS', 'Motion'],
     repoUrl: 'https://github.com/sceptix-club/hacktofuture',
@@ -162,6 +164,7 @@ export const PROJECTS: Project[] = [
     category: 'Web',
     status: 'Maintained',
     year: '2025',
+    createdDate: '2025-03-18',
     license: 'Open Source',
     stack: ['React', 'TypeScript', 'Real-Time Sync', 'Rubric Scoring'],
     repoUrl: 'https://github.com/sceptix-club',
@@ -199,6 +202,7 @@ export const PROJECTS: Project[] = [
     category: 'App',
     status: 'Maintained',
     year: '2025',
+    createdDate: '2025-02-22',
     license: 'Open Source',
     stack: ['Mobile', 'QR Scanning', 'Offline Resilience', 'REST API'],
     repoUrl: 'https://github.com/sceptix-club',
@@ -230,6 +234,7 @@ export const PROJECTS: Project[] = [
     category: 'Tooling',
     status: 'Maintained',
     year: '2024',
+    createdDate: '2024-11-10',
     license: 'Open Source',
     stack: ['Geolocation', 'Web App', 'Field Media', 'Maps'],
     repoUrl: 'https://github.com/sceptix-club',
@@ -261,6 +266,7 @@ export const PROJECTS: Project[] = [
     category: 'Web',
     status: 'Maintained',
     year: '2024',
+    createdDate: '2024-08-19',
     license: 'Open Source',
     stack: ['Web', 'Archive Search', 'Community Docs'],
     repoUrl: 'https://github.com/sceptix-club',
@@ -292,6 +298,7 @@ export const PROJECTS: Project[] = [
     category: 'AI',
     status: 'Active',
     year: '2025',
+    createdDate: '2025-07-08',
     license: 'Open Source',
     stack: ['Python', 'AI Automation', 'APIs'],
     repoUrl: 'https://github.com/sceptix-club/Hisho',
@@ -321,6 +328,7 @@ export const PROJECTS: Project[] = [
     category: 'Infrastructure',
     status: 'Maintained',
     year: '2025',
+    createdDate: '2025-05-14',
     license: 'Open Source',
     stack: ['TypeScript', 'Self-Hosted', 'Redirects'],
     repoUrl: 'https://github.com/sceptix-club/SceptixUrl',
@@ -350,6 +358,7 @@ export const PROJECTS: Project[] = [
     category: 'Web',
     status: 'Active',
     year: '2026',
+    createdDate: '2026-01-16',
     license: 'Open Source',
     stack: ['TypeScript', 'React', 'Tailwind CSS', 'Canvas API'],
     repoUrl: 'https://github.com/sceptix-club/sceptix_club_website_new',
@@ -978,11 +987,13 @@ export function getDomains(): TechnicalDomain[] {
 }
 
 export function getProjects(): Project[] {
-  return PROJECTS;
+  return sortProjectsFeaturedFirst(PROJECTS);
 }
 
 export function getFeaturedProjects(): Project[] {
-  return PROJECTS.filter((p) => p.featured).slice(0, 4);
+  return sortProjectsFeaturedFirst(PROJECTS)
+    .filter((p) => p.featured)
+    .slice(0, 4);
 }
 
 export function getProjectBySlug(slug: string): Project | undefined {
@@ -1028,21 +1039,23 @@ function normalizeToken(value: string): string {
 export function getRelatedProjectsForEvent(event: ClubEvent): Project[] {
   const repoNorm = event.relatedRepoUrl ? normalizeToken(event.relatedRepoUrl) : '';
   const titleNorm = normalizeToken(event.title);
-  return PROJECTS.filter((p) => {
-    if (repoNorm && normalizeToken(p.repoUrl) === repoNorm) return true;
-    if (titleNorm.includes('hacktofuture') && normalizeToken(p.name).includes('hacktofuture')) {
-      return true;
-    }
-    if (titleNorm.includes('htf') && normalizeToken(p.name).includes('htf')) return true;
-    return false;
-  }).slice(0, 4);
+  return sortProjectsFeaturedFirst(PROJECTS)
+    .filter((p) => {
+      if (repoNorm && p.repoUrl && normalizeToken(p.repoUrl) === repoNorm) return true;
+      if (titleNorm.includes('hacktofuture') && normalizeToken(p.name).includes('hacktofuture')) {
+        return true;
+      }
+      if (titleNorm.includes('htf') && normalizeToken(p.name).includes('htf')) return true;
+      return false;
+    })
+    .slice(0, 4);
 }
 
 export function getRelatedEventsForProject(project: Project): ClubEvent[] {
-  const repoNorm = normalizeToken(project.repoUrl);
+  const repoNorm = project.repoUrl ? normalizeToken(project.repoUrl) : '';
   const nameNorm = normalizeToken(project.name);
   return CLUB_EVENTS.filter((e) => {
-    if (e.relatedRepoUrl && normalizeToken(e.relatedRepoUrl) === repoNorm) return true;
+    if (repoNorm && e.relatedRepoUrl && normalizeToken(e.relatedRepoUrl) === repoNorm) return true;
     if (
       (nameNorm.includes('hacktofuture') || nameNorm.includes('htf')) &&
       normalizeToken(e.title).includes('hacktofuture')

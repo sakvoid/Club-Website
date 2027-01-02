@@ -463,15 +463,17 @@ export const JoinPage: React.FC<JoinPageProps> = ({ onOpenJoinModal, onOpenTermi
                 </pre>
                 <div className="mt-5 pt-4 border-t border-white/12 flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[10px] text-white/60">
                   <span>Auto-synced to your #1 match</span>
-                  <a
-                    href={starterRepo.repoUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[#39d353] hover:underline inline-flex items-center gap-1"
-                  >
-                    View repo
-                    <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
-                  </a>
+                  {starterRepo.repoUrl && (
+                    <a
+                      href={starterRepo.repoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#39d353] hover:underline inline-flex items-center gap-1"
+                    >
+                      View repo
+                      <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                    </a>
+                  )}
                 </div>
               </div>
             </div>

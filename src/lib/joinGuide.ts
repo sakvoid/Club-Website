@@ -273,9 +273,9 @@ export const CLUB_FAQS: readonly ClubFaq[] = [
   },
 ];
 
-export function buildGitWorkflowCommands(repoUrl: string, repoName: string): string[] {
+export function buildGitWorkflowCommands(repoUrl: string | undefined, repoName: string): string[] {
   const safeName = (repoName || 'sceptix-repo').trim().replace(/[^a-zA-Z0-9._-]/g, '-');
-  const cleanUrl = repoUrl.trim().replace(/\/+$/, '') || `https://github.com/sceptix-club/${safeName}`;
+  const cleanUrl = (repoUrl ?? '').trim().replace(/\/+$/, '') || `https://github.com/sceptix-club/${safeName}`;
   return [
     `git clone ${cleanUrl}.git`,
     `cd ${safeName}`,

@@ -21,6 +21,11 @@
   --sx-foss-ring: rgba(14, 101, 36, 0.48);
   --sx-foss-glow: rgba(14, 101, 36, 0.2);
   --sx-header-bg: rgba(246, 246, 242, 0.9);
+  --sx-branch-web: #1d4ed8;
+  --sx-branch-app: #0f766e;
+  --sx-branch-tooling: #b45309;
+  --sx-branch-infra: #52525b;
+  --sx-branch-ai: #6d28d9;
 
   --sx-font-display: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
   --sx-font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
@@ -51,6 +56,11 @@
   --sx-foss-ring: rgba(57, 211, 83, 0.48);
   --sx-foss-glow: rgba(57, 211, 83, 0.18);
   --sx-header-bg: rgba(5, 5, 5, 0.84);
+  --sx-branch-web: #60a5fa;
+  --sx-branch-app: #2dd4bf;
+  --sx-branch-tooling: #fbbf24;
+  --sx-branch-infra: #a1a1aa;
+  --sx-branch-ai: #c084fc;
 }
 
 @layer base {
@@ -748,6 +758,124 @@ p {
   animation: sx-empty-state-in 420ms var(--sx-ease-out) both;
 }
 
+/* ProjectsPage year-filter staggered card entrance & active filter sweep */
+@keyframes sx-project-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+.sx-project-enter {
+  animation: sx-project-enter 480ms var(--sx-ease-out) both;
+  will-change: transform, opacity;
+}
+
+@keyframes sx-filter-count-pop {
+  0% {
+    opacity: 0.25;
+    transform: translate3d(0, 6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+.sx-filter-count-pop {
+  display: inline-block;
+  animation: sx-filter-count-pop 320ms var(--sx-ease-snap) both;
+}
+
+/* Shared-element card-to-detail morph transition (Projects <-> Case Study) */
+.sx-project-morph-vt::view-transition-old(root),
+.sx-project-morph-vt::view-transition-new(root) {
+  animation-duration: 380ms;
+  animation-timing-function: var(--sx-ease-out);
+}
+.sx-project-morph-vt::view-transition-group(sx-project-hero-media),
+.sx-project-morph-vt::view-transition-group(sx-project-hero-title) {
+  animation-duration: 480ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sx-project-morph-vt::view-transition-old(sx-project-hero-media),
+.sx-project-morph-vt::view-transition-new(sx-project-hero-media) {
+  height: 100%;
+  object-fit: cover;
+  overflow: clip;
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sx-project-morph-vt::view-transition-old(sx-project-hero-title),
+.sx-project-morph-vt::view-transition-new(sx-project-hero-title) {
+  animation-duration: 360ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Subtle cursor-following spotlight surface + crisp FOSS-green border glow */
+.sx-spotlight-card {
+  position: relative;
+  --mx: 50%;
+  --my: 50%;
+}
+.sx-spotlight-card::before,
+.sx-spotlight-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 320ms var(--sx-ease-out);
+}
+.sx-spotlight-card::before {
+  z-index: 1;
+  background: radial-gradient(
+    420px circle at var(--mx) var(--my),
+    var(--sx-foss-glow),
+    transparent 62%
+  );
+}
+.sx-spotlight-card::after {
+  z-index: 20;
+  padding: 1px;
+  background: radial-gradient(
+    260px circle at var(--mx) var(--my),
+    var(--sx-foss),
+    transparent 70%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.sx-spotlight-card:hover::before,
+.sx-spotlight-card:focus-within::before,
+.sx-spotlight-card:hover::after,
+.sx-spotlight-card:focus-within::after {
+  opacity: 1;
+}
+
+/* Spring-sliding filter pill indicator */
+.sx-spring-pill {
+  transition:
+    transform 460ms cubic-bezier(0.34, 1.38, 0.64, 1),
+    width 400ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 400ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms var(--sx-ease-out);
+}
+
+/* Subtle scroll-linked parallax image inside overflow-hidden cover frames */
+.sx-parallax-media {
+  will-change: transform;
+  transform: translate3d(0, 0, 0) scale(1.06);
+  transition:
+    filter 600ms var(--sx-ease-out),
+    opacity 400ms var(--sx-ease-out);
+}
+
 .sx-skill-btn {
   position: relative;
   overflow: hidden;
@@ -1119,7 +1247,7 @@ section[id] {
   scroll-margin-top: 84px;
 }
 
-/* Repo Graph animated commit-stream pulse */
+/* Repo Graph animated commit-stream pulse & HEAD beacon */
 @keyframes sx-graph-dash {
   to {
     stroke-dashoffset: -56;
@@ -1127,6 +1255,41 @@ section[id] {
 }
 .sx-graph-pulse {
   animation: sx-graph-dash 1.8s linear infinite;
+}
+
+@keyframes sx-head-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+.sx-head-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sx-head-pulse 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes sx-dag-draw {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0.2;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+.sx-dag-draw {
+  stroke-dasharray: 1;
+  animation: sx-dag-draw 680ms var(--sx-ease-out) both;
 }
 
 /* Reduced motion compliance */
@@ -1164,6 +1327,8 @@ section[id] {
   .sx-tile-resolve,
   .sx-hero-rule,
   .sx-graph-pulse,
+  .sx-head-pulse,
+  .sx-dag-draw,
   .sx-ap-enter .sx-ap-enter-logo,
   .sx-ap-enter .sx-ap-enter-left-inner,
   .sx-ap-enter .sx-ap-enter-left-outer,
@@ -1173,7 +1338,9 @@ section[id] {
   .sx-member-enter,
   .sx-roster-enter,
   .sx-skill-chip-in,
-  .sx-empty-state-in {
+  .sx-empty-state-in,
+  .sx-project-enter,
+  .sx-filter-count-pop {
     animation: none !important;
     transition: none !important;
     opacity: 1 !important;
@@ -1191,8 +1358,13 @@ section[id] {
   .sx-px-corner,
   .sx-px-btn svg,
   .sx-skill-btn,
-  .sx-skill-btn::after {
+  .sx-skill-btn::after,
+  .sx-spring-pill,
+  .sx-parallax-media {
     transition-duration: 0.01ms !important;
+  }
+  .sx-parallax-media {
+    transform: none !important;
   }
   .group:hover .sx-poster-sheen::after {
     animation: none !important;

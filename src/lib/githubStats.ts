@@ -46,7 +46,8 @@ export type GitHubFetchResult =
  * Extracts a strictly validated `owner/repo` path from a GitHub repository URL.
  * Returns null for org roots (e.g. https://github.com/sceptix-club) or non-GitHub URLs.
  */
-export function extractGitHubRepoPath(repoUrl: string): string | null {
+export function extractGitHubRepoPath(repoUrl?: string): string | null {
+  if (!repoUrl) return null;
   try {
     const parsed = new URL(repoUrl.trim());
     const host = parsed.hostname.toLowerCase();

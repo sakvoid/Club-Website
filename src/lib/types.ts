@@ -59,9 +59,10 @@ export interface Project {
   category: ProjectCategory;
   status: ProjectStatus;
   year: string;
+  createdDate?: string;
   license: string;
   stack: string[];
-  repoUrl: string;
+  repoUrl?: string;
   demoUrl?: string;
   featured: boolean;
   imageUrl?: string;

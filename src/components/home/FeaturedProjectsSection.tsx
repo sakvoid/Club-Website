@@ -942,17 +942,19 @@ export const FeaturedProjectsSection: React.FC = () => {
                         Open case study
                         <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
                       </Button>
-                      <PixelLink
-                        href={activeProject.repoUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        variant="secondary"
-                        size="sm"
-                        className="font-mono-tech"
-                      >
-                        View on GitHub
-                        <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-                      </PixelLink>
+                      {activeProject.repoUrl && (
+                        <PixelLink
+                          href={activeProject.repoUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          variant="secondary"
+                          size="sm"
+                          className="font-mono-tech"
+                        >
+                          View on GitHub
+                          <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                        </PixelLink>
+                      )}
                     </div>
                     <div className="flex flex-wrap gap-1.5 font-mono-tech text-[10px]">
                       {activeProject.stack.slice(0, 3).map((tech) => (

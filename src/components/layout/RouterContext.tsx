@@ -1,6 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { RoutePath } from '../../lib/types';
 import { parseRoute, routeToPath } from '../../lib/motion';
+import { isProjectRoutePair, setActiveMorphSlug } from '../../lib/projectMorph';
 
 interface RouterContextValue {
   route: RoutePath;
@@ -105,6 +107,49 @@ export const RouterProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setAnnouncement(`Navigated to ${meta.label}`);
       window.scrollTo({ top: 0, behavior: 'auto' });
       focusMainContent();
+      return;
+    }
+
+    // Shared-element card-to-detail morph transition when navigating between /projects and /projects/<slug>
+    const docWithVT = document as Document & {
+      startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+    };
+    const canMorph =
+      isProjectRoutePair(window.location.pathname, nextFullPath) &&
+      typeof docWithVT.startViewTransition === 'function';
+
+    if (canMorph && docWithVT.startViewTransition) {
+      const slugFromTarget = nextRoute.name === 'project-detail' ? nextRoute.slug : null;
+      const slugFromCurrent =
+        window.location.pathname.startsWith('/projects/')
+          ? window.location.pathname.replace('/projects/', '').replace(/\/+$/, '')
+          : null;
+      setActiveMorphSlug(slugFromTarget ?? slugFromCurrent);
+
+      const rootEl = document.documentElement;
+      rootEl.classList.add('sx-project-morph-vt');
+
+      try {
+        const vt = docWithVT.startViewTransition(() => {
+          flushSync(() => {
+            window.history.pushState({}, '', nextFullPath);
+            setRoute(nextRoute);
+            setAnnouncement(`Navigated to ${meta.label}`);
+          });
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        });
+        vt.finished.finally(() => {
+          rootEl.classList.remove('sx-project-morph-vt');
+          focusMainContent();
+        });
+      } catch {
+        rootEl.classList.remove('sx-project-morph-vt');
+        window.history.pushState({}, '', nextFullPath);
+        setRoute(nextRoute);
+        setAnnouncement(`Navigated to ${meta.label}`);
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        focusMainContent();
+      }
       return;
     }
 

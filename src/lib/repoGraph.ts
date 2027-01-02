@@ -60,8 +60,8 @@ export function buildTechConstellation(
   const nodes: MatrixNode[] = [];
   const nodeMap = new Map<string, MatrixNode>();
 
-  const innerRx = Math.min(width * 0.22, 200);
-  const innerRy = Math.min(height * 0.24, 118);
+  const innerRx = Math.min(width * 0.195, 184);
+  const innerRy = Math.min(height * 0.215, 110);
 
   projects.forEach((p, idx) => {
     const angle = (idx / Math.max(1, projects.length)) * Math.PI * 2 - Math.PI / 2;
@@ -80,8 +80,8 @@ export function buildTechConstellation(
     nodeMap.set(node.id, node);
   });
 
-  const outerRx = Math.min(width * 0.42, 396);
-  const outerRy = Math.min(height * 0.41, 206);
+  const outerRx = Math.min(width * 0.33, 316);
+  const outerRy = Math.min(height * 0.375, 194);
 
   techEntries.forEach(([tech, count], idx) => {
     const angle = (idx / Math.max(1, techEntries.length)) * Math.PI * 2 - Math.PI / 2;

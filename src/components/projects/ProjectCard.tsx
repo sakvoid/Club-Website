@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import type { Project } from '../../lib/types';
+import { getProjectYear } from '../../lib/projectsArchive';
 import { EditorialVisual } from '../ui/EditorialVisual';
 
 interface ProjectCardProps {
@@ -21,6 +22,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
   const showPhoto = Boolean(project.imageUrl) && !imgFailed;
+  const displayYear = getProjectYear(project);
 
   return (
     <article className="group flex flex-col h-full border border-[var(--sx-border)] bg-[var(--sx-bg)]/90 hover:border-[var(--sx-foss)] transition-colors duration-500 sx-surface-transition overflow-hidden">
@@ -52,7 +54,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
             <EditorialVisual
               pattern={project.visualPattern}
               label={project.repoName}
-              code={project.year}
+              code={displayYear}
               className="w-full h-full border-0"
             />
           )}
@@ -68,7 +70,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
               {project.status}
             </span>
             <span aria-hidden="true">·</span>
-            <span>{project.year}</span>
+            <span>{displayYear}</span>
           </div>
 
           <h3 className="mt-3 font-display text-xl sm:text-2xl font-semibold tracking-[-0.025em] text-[var(--sx-fg)] group-hover:text-[var(--sx-foss)] transition-colors flex items-start justify-between gap-3">
